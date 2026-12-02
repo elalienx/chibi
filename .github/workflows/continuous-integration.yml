@@ -22,6 +22,10 @@ jobs:
           version: 12
           runtime: node@lts
           cache: true
+          install: false # Installed in the next step so the pnpm-workspace.yaml overrides apply without a lockfile update.
+
+      - name: Install dependencies
+        run: pnpm install --no-frozen-lockfile
 
       - name: Check formatting
         run: pnpm format:check
