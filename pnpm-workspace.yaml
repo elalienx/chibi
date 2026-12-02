@@ -2,6 +2,8 @@ allowBuilds:
   esbuild: true
   sharp: false
 autoDedupe: true
+
+# Due to Storybook 10 shitty securiy for the Vite React plugin, we need to override this until Storybook 11 supports Typescript 7.1
 overrides:
   glob@>=13.0.5 <14.0.6: ^14.0.6
   minimatch@>=7.0.0 <11.0.8: ^11.0.8
