@@ -1,7 +1,0 @@
-#bank-id-login {
-  .buttons {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-xs);
-  }
-}
