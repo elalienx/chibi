@@ -1,0 +1,2944 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Cypress → Playwright migration burndown</title>
+        <style>
+            .viz-root {
+                color-scheme: light;
+                --surface-0: #f4f3f0;
+                --surface-1: #fcfcfb;
+                --text-primary: #0b0b0b;
+                --text-secondary: #52514e;
+                --text-muted: #77766f;
+                --grid: #e6e5e1;
+                --axis: #c9c8c2;
+                --series-1: #33757e;
+                --series-2: #c75c4e;
+                --series-1-fill: rgba(51, 117, 126, 0.1);
+            }
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                margin: 0;
+            }
+            .viz-root {
+                background: var(--surface-0);
+                color: var(--text-primary);
+                font:
+                    14px/1.45 -apple-system,
+                    BlinkMacSystemFont,
+                    'Segoe UI',
+                    Roboto,
+                    Helvetica,
+                    Arial,
+                    sans-serif;
+                min-height: 100vh;
+                padding: 32px 24px 48px;
+            }
+            .wrap {
+                max-width: 1040px;
+                margin: 0 auto;
+            }
+            h1 {
+                font-size: 26px;
+                line-height: 1.2;
+                margin: 0 0 6px;
+                font-weight: 650;
+            }
+            .sub {
+                color: var(--text-secondary);
+                margin: 0 0 10px;
+                max-width: 760px;
+            }
+            #bursts {
+                margin-bottom: 24px;
+            }
+            .tiles {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 12px;
+                margin-bottom: 16px;
+            }
+            .tile,
+            .card {
+                background: var(--surface-1);
+                border-radius: 12px;
+                border: 1px solid var(--grid);
+            }
+            .tile {
+                padding: 16px 18px;
+            }
+            .tile .num {
+                font-size: 30px;
+                font-weight: 650;
+                line-height: 1.1;
+                font-variant-numeric: tabular-nums;
+            }
+            .tile .lbl {
+                color: var(--text-secondary);
+                font-size: 13px;
+                margin-top: 4px;
+            }
+            .card {
+                padding: 18px 18px 10px;
+                margin-bottom: 16px;
+                position: relative;
+            }
+            .card h2 {
+                font-size: 15px;
+                font-weight: 600;
+                margin: 0 0 2px;
+            }
+            .card .hint {
+                color: var(--text-secondary);
+                font-size: 13px;
+                margin: 0 0 6px;
+            }
+            .legend {
+                display: flex;
+                gap: 18px;
+                font-size: 13px;
+                color: var(--text-secondary);
+                margin: 4px 0 0;
+                flex-wrap: wrap;
+            }
+            .legend span {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+            }
+            .swatch {
+                width: 14px;
+                height: 3px;
+                border-radius: 2px;
+                display: inline-block;
+            }
+            .swatch.dash {
+                background: repeating-linear-gradient(90deg, var(--text-muted) 0 4px, transparent 4px 7px);
+            }
+            svg {
+                display: block;
+                width: 100%;
+                height: auto;
+                overflow: visible;
+            }
+            svg text {
+                font-family: inherit;
+            }
+            .tick {
+                fill: var(--text-muted);
+                font-size: 11px;
+                font-variant-numeric: tabular-nums;
+            }
+            .tick.year {
+                fill: var(--text-secondary);
+                font-weight: 600;
+            }
+            .grid {
+                stroke: var(--grid);
+                stroke-width: 1;
+            }
+            .baseline {
+                stroke: var(--axis);
+                stroke-width: 1;
+            }
+            .ms-line {
+                stroke: var(--text-muted);
+                stroke-width: 1;
+                stroke-dasharray: 2 3;
+                opacity: 0.7;
+            }
+            .ms-badge circle {
+                fill: var(--surface-1);
+                stroke: var(--text-secondary);
+                stroke-width: 1.25;
+            }
+            .ms-badge text {
+                fill: var(--text-primary);
+                font-size: 10.5px;
+                font-weight: 600;
+            }
+            .direct {
+                font-size: 12px;
+                font-weight: 600;
+                fill: var(--text-primary);
+            }
+            .direct-sub {
+                font-size: 11px;
+                fill: var(--text-secondary);
+            }
+            .crosshair {
+                stroke: var(--text-secondary);
+                stroke-width: 1;
+            }
+            .hover-dot {
+                stroke: var(--surface-1);
+                stroke-width: 2;
+            }
+            .tooltip {
+                position: absolute;
+                pointer-events: none;
+                z-index: 2;
+                min-width: 190px;
+                background: var(--surface-1);
+                color: var(--text-primary);
+                border: 1px solid var(--axis);
+                border-radius: 8px;
+                padding: 9px 11px;
+                font-size: 12.5px;
+                box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+                display: none;
+            }
+            .tooltip .t-date {
+                font-weight: 600;
+                margin-bottom: 4px;
+            }
+            .tooltip .row {
+                display: flex;
+                justify-content: space-between;
+                gap: 14px;
+                font-variant-numeric: tabular-nums;
+            }
+            .tooltip .row .k {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                color: var(--text-secondary);
+            }
+            .tooltip .proj {
+                margin-top: 6px;
+                padding-top: 6px;
+                border-top: 1px solid var(--grid);
+                color: var(--text-secondary);
+            }
+            .tooltip .proj .row {
+                font-size: 12px;
+            }
+            .chart-controls {
+                position: absolute;
+                top: 16px;
+                right: 18px;
+                z-index: 1;
+                display: flex;
+                gap: 8px;
+            }
+            .chart-btn {
+                background: #2a78d6;
+                color: #fff;
+                border: 0;
+                border-radius: 8px;
+                padding: 6px 12px;
+                font: inherit;
+                font-size: 12.5px;
+                font-weight: 600;
+                cursor: pointer;
+                box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+            }
+            .chart-btn:hover {
+                background: #256abf;
+            }
+            .chart-btn.secondary {
+                background: var(--surface-1);
+                color: var(--text-primary);
+                box-shadow: inset 0 0 0 1px var(--axis);
+            }
+            .chart-btn.secondary:hover {
+                background: var(--surface-0);
+            }
+            .chart-btn:focus-visible {
+                outline: 2px solid #2a78d6;
+                outline-offset: 2px;
+            }
+            .hide-milestones .ms-line,
+            .hide-milestones .ms-badge {
+                display: none;
+            }
+            .takeaways {
+                margin: 8px 0 6px;
+                padding-left: 20px;
+                display: grid;
+                gap: 10px;
+                max-width: 900px;
+            }
+            .takeaways li {
+                padding-left: 2px;
+            }
+            .takeaways strong {
+                font-weight: 600;
+            }
+            .milestones {
+                list-style: none;
+                padding: 0;
+                margin: 0;
+                display: grid;
+                gap: 8px;
+            }
+            .milestones li {
+                display: grid;
+                grid-template-columns: 26px 104px 1fr;
+                gap: 8px;
+                align-items: baseline;
+            }
+            .milestones .n {
+                width: 20px;
+                height: 20px;
+                border-radius: 50%;
+                border: 1.25px solid var(--text-secondary);
+                display: inline-grid;
+                place-items: center;
+                font-size: 10.5px;
+                font-weight: 600;
+            }
+            .contributors {
+                list-style: none;
+                padding: 0;
+                margin: 8px 0 8px;
+                display: grid;
+                gap: 8px;
+            }
+            .contributors li {
+                display: grid;
+                grid-template-columns: 22px 220px 1fr 40px;
+                gap: 10px;
+                align-items: center;
+            }
+            .contributors .rank {
+                color: var(--text-muted);
+                font-variant-numeric: tabular-nums;
+                text-align: right;
+            }
+            .contributors .track {
+                height: 10px;
+            }
+            .contributors .bar {
+                height: 10px;
+                background: var(--series-2);
+                border-radius: 0 4px 4px 0;
+                min-width: 2px;
+            }
+            .contributors .count {
+                font-variant-numeric: tabular-nums;
+                color: var(--text-secondary);
+                text-align: right;
+            }
+            .milestones strong {
+                font-weight: 650;
+            }
+            .milestones .n.star {
+                background: var(--text-primary);
+                border-color: var(--text-primary);
+                color: #fff;
+            }
+            .ms-line.star {
+                stroke: var(--text-primary);
+                stroke-width: 1.5;
+                opacity: 1;
+            }
+            .ms-badge.star circle {
+                fill: var(--text-primary);
+                stroke: var(--text-primary);
+            }
+            .ms-badge.star text {
+                fill: #fff;
+            }
+            .milestones .d {
+                color: var(--text-secondary);
+                font-variant-numeric: tabular-nums;
+            }
+            .milestones code {
+                font-size: 12px;
+                color: var(--text-secondary);
+            }
+            details {
+                margin-top: 4px;
+            }
+            summary {
+                cursor: pointer;
+                color: var(--text-secondary);
+                font-size: 13px;
+                padding: 4px 0 10px;
+            }
+            table {
+                border-collapse: collapse;
+                width: 100%;
+                font-size: 12.5px;
+                font-variant-numeric: tabular-nums;
+            }
+            th,
+            td {
+                text-align: right;
+                padding: 4px 8px;
+                border-bottom: 1px solid var(--grid);
+            }
+            th:first-child,
+            td:first-child,
+            th:last-child,
+            td:last-child {
+                text-align: left;
+            }
+            th {
+                color: var(--text-secondary);
+                font-weight: 600;
+            }
+            .method {
+                color: var(--text-muted);
+                font-size: 12px;
+                margin-top: 18px;
+            }
+            .method code {
+                font-size: 11.5px;
+            }
+            @media (max-width: 720px) {
+                .tiles {
+                    grid-template-columns: 1fr;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="viz-root">
+            <div class="wrap">
+                <h1>From Cypress to Playwright in about 12 months</h1>
+                <p class="sub">
+                    We moved all of our integration, E2E and component tests in the monorepo from Cypress to Playwright
+                    step by step, alongside feature work, from the first Playwright test in August 2025 to the last
+                    Cypress file deleted in August 2026.
+                </p>
+                <p class="sub" id="bursts"></p>
+
+                <div class="tiles" id="tiles"></div>
+
+                <div class="card">
+                    <div class="chart-controls">
+                        <button class="chart-btn" id="unit-toggle" type="button" aria-pressed="true">Show files</button>
+                        <button class="chart-btn secondary" id="milestones-toggle" type="button" aria-pressed="true">
+                            Hide milestones
+                        </button>
+                    </div>
+                    <h2 id="chart-title">Share of spec files per framework</h2>
+                    <p class="hint">
+                        Cypress files burn down while Playwright files grow, and keep growing after the cutover
+                    </p>
+                    <div class="legend">
+                        <span><i class="swatch" style="background: var(--series-1)"></i>Cypress</span>
+                        <span><i class="swatch" style="background: var(--series-2)"></i>Playwright</span>
+                    </div>
+                    <svg
+                        id="counts"
+                        viewBox="0 0 1000 400"
+                        role="img"
+                        aria-label="Line chart: number of Cypress and Playwright spec files per week"
+                    ></svg>
+                </div>
+
+                <div class="card" id="milestones-card">
+                    <h2>Milestones</h2>
+                    <ol class="milestones" id="milestones"></ol>
+                </div>
+
+                <div class="card">
+                    <h2>Data</h2>
+                    <details>
+                        <summary>Show data table (weekly snapshots)</summary>
+                        <div id="table"></div>
+                    </details>
+                    <details>
+                        <summary>Show migration PRs</summary>
+                        <div id="prs"></div>
+                    </details>
+                </div>
+
+                <div class="card">
+                    <h2>Key takeaways</h2>
+                    <ul class="takeaways" id="takeaways"></ul>
+                </div>
+
+                <div class="card">
+                    <h2>Top 5 by Playwright tests added</h2>
+                    <p class="hint">
+                        Net Playwright tests added during the migration (<span id="tests-total"></span> in total)
+                    </p>
+                    <ol class="contributors" id="tests-added"></ol>
+                </div>
+
+                <p class="method">
+                    Test types: integration (real frontend against a mocked backend), E2E (real frontend against the
+                    real backend) and component (individual UI components). Method: one snapshot of
+                    <code>main</code> per week (<code>git rev-list --first-parent --before=&lt;date&gt; main</code>),
+                    counting spec files with <code>git ls-tree</code>. Cypress:
+                    <code>cypress/**/*.{cy,spec,test}.*</code> and <code>*.cy.*</code>. Playwright:
+                    <code>*.{spec,test}.*</code> under <code>playwright/</code>, <code>playwright-ct/</code>,
+                    <code>e2e-playwright*/</code>, and <code>e2e-tests/</code>. File count is a proxy for effort. Spec
+                    files are not all the same size, and Playwright counts also include new tests, not just migrated
+                    ones. The bump in late June 2026 is the cross-app Cypress E2E suite being moved into the monorepo
+                    (#2943). Migration PRs: merged to <code>main</code> between 26 Aug 2025 and 11 Aug 2026 that either
+                    mention Playwright or Cypress in the title, or only change test files. Hours are a rough estimate
+                    from lines changed per PR: under 50 = 2h, 50–299 = 4h, 300–999 = 8h, 1000+ = 16h. Git has no time
+                    tracking, so treat this as an order of magnitude. Tests added: net tests added per commit in
+                    Playwright spec files, so tests that only moved between files don't count twice. Milestones ③
+                    (workshop) and ⑦ (AI-assisted migration) aren't recorded in git. Source: Eduardo Alvarez.
+                </p>
+            </div>
+        </div>
+
+        <script>
+            const DATA = [
+                {
+                    date: '2025-07-07',
+                    sha: '6c9a7b41d',
+                    cypress: 87,
+                    playwright: 0,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 42,
+                        'apps/landing': 4,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 17,
+                    },
+                },
+                {
+                    date: '2025-07-14',
+                    sha: '5ccfa6c82',
+                    cypress: 87,
+                    playwright: 0,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 42,
+                        'apps/landing': 4,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 17,
+                    },
+                },
+                {
+                    date: '2025-07-21',
+                    sha: '0d6f9bd91',
+                    cypress: 87,
+                    playwright: 0,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 42,
+                        'apps/landing': 4,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 17,
+                    },
+                },
+                {
+                    date: '2025-07-28',
+                    sha: 'c48e0249c',
+                    cypress: 87,
+                    playwright: 0,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 42,
+                        'apps/landing': 4,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 17,
+                    },
+                },
+                {
+                    date: '2025-08-04',
+                    sha: '83f177fd2',
+                    cypress: 87,
+                    playwright: 0,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 42,
+                        'apps/landing': 4,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 17,
+                    },
+                },
+                {
+                    date: '2025-08-11',
+                    sha: '010878a02',
+                    cypress: 87,
+                    playwright: 0,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 42,
+                        'apps/landing': 4,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 17,
+                    },
+                },
+                {
+                    date: '2025-08-18',
+                    sha: '507fede9b',
+                    cypress: 88,
+                    playwright: 0,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 43,
+                        'apps/landing': 4,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 17,
+                    },
+                },
+                {
+                    date: '2025-08-25',
+                    sha: '9e4944fdf',
+                    cypress: 87,
+                    playwright: 0,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 42,
+                        'apps/landing': 4,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 17,
+                    },
+                },
+                {
+                    date: '2025-09-01',
+                    sha: '5dd93fe4e',
+                    cypress: 88,
+                    playwright: 4,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 43,
+                        'apps/landing': 4,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 17,
+                    },
+                },
+                {
+                    date: '2025-09-08',
+                    sha: '4f1fa8256',
+                    cypress: 89,
+                    playwright: 4,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 44,
+                        'apps/landing': 4,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 17,
+                    },
+                },
+                {
+                    date: '2025-09-15',
+                    sha: 'd30e338ce',
+                    cypress: 89,
+                    playwright: 4,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 44,
+                        'apps/landing': 4,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 17,
+                    },
+                },
+                {
+                    date: '2025-09-22',
+                    sha: 'a8d4553cd',
+                    cypress: 85,
+                    playwright: 4,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 44,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 17,
+                    },
+                },
+                {
+                    date: '2025-09-29',
+                    sha: 'b171f8846',
+                    cypress: 86,
+                    playwright: 4,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 45,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 17,
+                    },
+                },
+                {
+                    date: '2025-10-06',
+                    sha: 'f26318d93',
+                    cypress: 86,
+                    playwright: 6,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 45,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 17,
+                    },
+                },
+                {
+                    date: '2025-10-13',
+                    sha: 'b2eafe929',
+                    cypress: 88,
+                    playwright: 7,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 47,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 17,
+                    },
+                },
+                {
+                    date: '2025-10-20',
+                    sha: 'd55b80b36',
+                    cypress: 89,
+                    playwright: 7,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 48,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 17,
+                    },
+                },
+                {
+                    date: '2025-10-27',
+                    sha: 'd624e27e0',
+                    cypress: 89,
+                    playwright: 7,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 48,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 17,
+                    },
+                },
+                {
+                    date: '2025-11-03',
+                    sha: '6436b8b1b',
+                    cypress: 88,
+                    playwright: 7,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 48,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 16,
+                    },
+                },
+                {
+                    date: '2025-11-10',
+                    sha: 'eaaaecdce',
+                    cypress: 88,
+                    playwright: 7,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 48,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 16,
+                    },
+                },
+                {
+                    date: '2025-11-17',
+                    sha: '0a8baecdc',
+                    cypress: 89,
+                    playwright: 7,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 49,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 16,
+                    },
+                },
+                {
+                    date: '2025-11-24',
+                    sha: 'a887b7cbd',
+                    cypress: 89,
+                    playwright: 12,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 49,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 16,
+                    },
+                },
+                {
+                    date: '2025-12-01',
+                    sha: '714f5e645',
+                    cypress: 89,
+                    playwright: 12,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 49,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 16,
+                    },
+                },
+                {
+                    date: '2025-12-08',
+                    sha: 'dce2561db',
+                    cypress: 89,
+                    playwright: 13,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 49,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 16,
+                    },
+                },
+                {
+                    date: '2025-12-15',
+                    sha: '4827b8710',
+                    cypress: 89,
+                    playwright: 14,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 49,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 16,
+                    },
+                },
+                {
+                    date: '2025-12-22',
+                    sha: '769953897',
+                    cypress: 89,
+                    playwright: 18,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 49,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 16,
+                    },
+                },
+                {
+                    date: '2025-12-29',
+                    sha: '1023f49eb',
+                    cypress: 89,
+                    playwright: 18,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 49,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 16,
+                    },
+                },
+                {
+                    date: '2026-01-05',
+                    sha: '0608cc12e',
+                    cypress: 89,
+                    playwright: 18,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 49,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 16,
+                    },
+                },
+                {
+                    date: '2026-01-12',
+                    sha: 'bf88cc714',
+                    cypress: 89,
+                    playwright: 20,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 49,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 16,
+                    },
+                },
+                {
+                    date: '2026-01-19',
+                    sha: '6945046b5',
+                    cypress: 89,
+                    playwright: 22,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 49,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 16,
+                    },
+                },
+                {
+                    date: '2026-01-26',
+                    sha: '6819b2e34',
+                    cypress: 89,
+                    playwright: 22,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 49,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 16,
+                    },
+                },
+                {
+                    date: '2026-02-02',
+                    sha: 'b766a586a',
+                    cypress: 89,
+                    playwright: 34,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 49,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 16,
+                    },
+                },
+                {
+                    date: '2026-02-09',
+                    sha: 'f582f6106',
+                    cypress: 87,
+                    playwright: 33,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 47,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 16,
+                    },
+                },
+                {
+                    date: '2026-02-16',
+                    sha: '8faaefd62',
+                    cypress: 86,
+                    playwright: 36,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 46,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 16,
+                    },
+                },
+                {
+                    date: '2026-02-23',
+                    sha: 'cbab9ccaa',
+                    cypress: 73,
+                    playwright: 39,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 33,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 16,
+                    },
+                },
+                {
+                    date: '2026-03-02',
+                    sha: 'e75f4d64c',
+                    cypress: 73,
+                    playwright: 45,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 33,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 16,
+                    },
+                },
+                {
+                    date: '2026-03-09',
+                    sha: '707d04d03',
+                    cypress: 73,
+                    playwright: 46,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 33,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 16,
+                    },
+                },
+                {
+                    date: '2026-03-16',
+                    sha: '4b0583860',
+                    cypress: 73,
+                    playwright: 47,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 33,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 16,
+                    },
+                },
+                {
+                    date: '2026-03-23',
+                    sha: 'fc6b6a790',
+                    cypress: 71,
+                    playwright: 48,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 31,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 16,
+                    },
+                },
+                {
+                    date: '2026-03-30',
+                    sha: 'dded66d09',
+                    cypress: 68,
+                    playwright: 51,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 28,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 16,
+                    },
+                },
+                {
+                    date: '2026-04-06',
+                    sha: '4ce8f7bdc',
+                    cypress: 68,
+                    playwright: 51,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 28,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 16,
+                    },
+                },
+                {
+                    date: '2026-04-13',
+                    sha: '58ed05373',
+                    cypress: 68,
+                    playwright: 51,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 28,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 16,
+                    },
+                },
+                {
+                    date: '2026-04-20',
+                    sha: 'a38bb9d71',
+                    cypress: 68,
+                    playwright: 51,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 28,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 16,
+                    },
+                },
+                {
+                    date: '2026-04-27',
+                    sha: '3c9e2122f',
+                    cypress: 65,
+                    playwright: 51,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 25,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 16,
+                    },
+                },
+                {
+                    date: '2026-05-04',
+                    sha: '85412aac0',
+                    cypress: 65,
+                    playwright: 52,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 25,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 16,
+                    },
+                },
+                {
+                    date: '2026-05-11',
+                    sha: 'c87678aa8',
+                    cypress: 65,
+                    playwright: 53,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 25,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 16,
+                    },
+                },
+                {
+                    date: '2026-05-18',
+                    sha: 'de4c30141',
+                    cypress: 65,
+                    playwright: 53,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 25,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 16,
+                    },
+                },
+                {
+                    date: '2026-05-25',
+                    sha: 'f2b4c45b6',
+                    cypress: 64,
+                    playwright: 54,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 24,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 16,
+                    },
+                },
+                {
+                    date: '2026-06-01',
+                    sha: '705c7c82c',
+                    cypress: 60,
+                    playwright: 54,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 20,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 16,
+                    },
+                },
+                {
+                    date: '2026-06-08',
+                    sha: '7789a5268',
+                    cypress: 56,
+                    playwright: 54,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 16,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 16,
+                    },
+                },
+                {
+                    date: '2026-06-15',
+                    sha: 'b816e6918',
+                    cypress: 56,
+                    playwright: 54,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 16,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 16,
+                    },
+                },
+                {
+                    date: '2026-06-22',
+                    sha: 'fb6b642c4',
+                    cypress: 56,
+                    playwright: 54,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/inbox': 16,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 16,
+                    },
+                },
+                {
+                    date: '2026-06-29',
+                    sha: '4727cb2b1',
+                    cypress: 68,
+                    playwright: 54,
+                    cypressByProject: {
+                        'apps/admin': 22,
+                        'apps/e2e-cypress': 12,
+                        'apps/inbox': 16,
+                        'packages/bank-id': 2,
+                        'products/mortgage': 16,
+                    },
+                },
+                {
+                    date: '2026-07-06',
+                    sha: '7655f773b',
+                    cypress: 34,
+                    playwright: 95,
+                    cypressByProject: { 'apps/admin': 22, 'apps/e2e-cypress': 12 },
+                },
+                {
+                    date: '2026-07-13',
+                    sha: '2a797c0e2',
+                    cypress: 34,
+                    playwright: 117,
+                    cypressByProject: { 'apps/admin': 22, 'apps/e2e-cypress': 12 },
+                },
+                {
+                    date: '2026-07-20',
+                    sha: '09e3ac514',
+                    cypress: 34,
+                    playwright: 116,
+                    cypressByProject: { 'apps/admin': 22, 'apps/e2e-cypress': 12 },
+                },
+                {
+                    date: '2026-07-27',
+                    sha: 'e9ba58448',
+                    cypress: 34,
+                    playwright: 116,
+                    cypressByProject: { 'apps/admin': 22, 'apps/e2e-cypress': 12 },
+                },
+                {
+                    date: '2026-08-03',
+                    sha: '275d21555',
+                    cypress: 32,
+                    playwright: 116,
+                    cypressByProject: { 'apps/admin': 22, 'apps/e2e-cypress': 10 },
+                },
+                {
+                    date: '2026-08-10',
+                    sha: '086e70279',
+                    cypress: 10,
+                    playwright: 119,
+                    cypressByProject: { 'apps/e2e-cypress': 10 },
+                },
+                { date: '2026-08-17', sha: '730e68805', cypress: 0, playwright: 127, cypressByProject: {} },
+                { date: '2026-08-24', sha: 'b06b555b7', cypress: 0, playwright: 127, cypressByProject: {} },
+                { date: '2026-08-31', sha: '08a0d690d', cypress: 0, playwright: 123, cypressByProject: {} },
+                { date: '2026-09-07', sha: '3d9e0c068', cypress: 0, playwright: 127, cypressByProject: {} },
+                { date: '2026-09-14', sha: '4b057d001', cypress: 0, playwright: 129, cypressByProject: {} },
+                { date: '2026-09-21', sha: 'b5ac4f602', cypress: 0, playwright: 129, cypressByProject: {} },
+                { date: '2026-09-28', sha: '2c7326991', cypress: 0, playwright: 130, cypressByProject: {} },
+                { date: '2026-10-05', sha: '533978e0e', cypress: 0, playwright: 130, cypressByProject: {} },
+                { date: '2026-10-12', sha: '996a4ccb3', cypress: 0, playwright: 133, cypressByProject: {} },
+                { date: '2026-10-19', sha: '673039214', cypress: 0, playwright: 137, cypressByProject: {} },
+                { date: '2026-10-26', sha: '5813ccc65', cypress: 0, playwright: 144, cypressByProject: {} },
+                { date: '2026-11-02', sha: '2ce9dfeca', cypress: 0, playwright: 148, cypressByProject: {} },
+                { date: '2026-11-09', sha: 'a14ef93ff', cypress: 0, playwright: 149, cypressByProject: {} },
+                { date: '2026-11-16', sha: '948d90239', cypress: 0, playwright: 159, cypressByProject: {} },
+                { date: '2026-11-23', sha: 'bacd27816', cypress: 0, playwright: 173, cypressByProject: {} },
+                { date: '2026-11-30', sha: '74cf4697a', cypress: 0, playwright: 173, cypressByProject: {} },
+                { date: '2026-12-07', sha: '745f2bf8e', cypress: 0, playwright: 168, cypressByProject: {} },
+            ];
+            const PRS = [
+                {
+                    sha: '4e3e1dcb8',
+                    date: '2026-08-11',
+                    author: 'Eduardo Alvarez',
+                    title: 'feat (e2e): Remove Cypress E2E tests ⭐️ (#3076)',
+                    pr: 3076,
+                    lines: 3537,
+                    hours: 16,
+                },
+                {
+                    sha: '58def2b14',
+                    date: '2026-08-11',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (e2e-plus): Add default exports (#3073)',
+                    pr: 3073,
+                    lines: 138,
+                    hours: 4,
+                },
+                {
+                    sha: 'e7fa1e8dd',
+                    date: '2026-08-11',
+                    author: 'Eduardo Alvarez',
+                    title: 'Unified the login process by using a single method (#3072)',
+                    pr: 3072,
+                    lines: 65,
+                    hours: 4,
+                },
+                {
+                    sha: '5cbab3f0a',
+                    date: '2026-08-11',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (e2e-plus): Removed hardcoded timeouts (#3075)',
+                    pr: 3075,
+                    lines: 12,
+                    hours: 2,
+                },
+                {
+                    sha: '372dcf98d',
+                    date: '2026-08-11',
+                    author: 'Eduardo Alvarez',
+                    title: 'feat (global): Add remaining tests for Playwright Plus (6/6) (#3065)',
+                    pr: 3065,
+                    lines: 339,
+                    hours: 8,
+                },
+                {
+                    sha: '742b41b3f',
+                    date: '2026-08-11',
+                    author: 'Eduardo Alvarez',
+                    title: 'feat (global): Mortgage Tests for Playwright Plus (5/6) (#3064)',
+                    pr: 3064,
+                    lines: 507,
+                    hours: 8,
+                },
+                {
+                    sha: '088e65c9e',
+                    date: '2026-08-11',
+                    author: 'Eduardo Alvarez',
+                    title: 'feat (global): Business Tests for Playwright Plus (4/6) (#3062)',
+                    pr: 3062,
+                    lines: 208,
+                    hours: 4,
+                },
+                {
+                    sha: '086e70279',
+                    date: '2026-08-10',
+                    author: 'Eduardo Alvarez',
+                    title: 'feat (global): Consumer loan Tests for Playwright Plus (3/6) (#3063)',
+                    pr: 3063,
+                    lines: 344,
+                    hours: 8,
+                },
+                {
+                    sha: '60e8be250',
+                    date: '2026-08-10',
+                    author: 'Eduardo Alvarez',
+                    title: 'feat (global): Admin Tests for Playwright Plus (2/6) (#3061)',
+                    pr: 3061,
+                    lines: 350,
+                    hours: 8,
+                },
+                {
+                    sha: 'cda238134',
+                    date: '2026-08-07',
+                    author: 'Eduardo Alvarez',
+                    title: 'feat (global): Setup Playwright Plus (1/6) (#3060)',
+                    pr: 3060,
+                    lines: 543,
+                    hours: 8,
+                },
+                {
+                    sha: '95e3a03a7',
+                    date: '2026-08-07',
+                    author: 'Michal Dzienis',
+                    title: 'scope Cypress to apps/e2e-cypress (#3059)',
+                    pr: 3059,
+                    lines: 22725,
+                    hours: 16,
+                },
+                {
+                    sha: '61f32eb48',
+                    date: '2026-08-04',
+                    author: 'Bakthavatchalam Gopalswamy',
+                    title: 'fix: improve parallelism by defaulting to playwright setting of using half the available cores (#3044)',
+                    pr: 3044,
+                    lines: 2,
+                    hours: 2,
+                },
+                {
+                    sha: 'b57a7ec3b',
+                    date: '2026-07-31',
+                    author: 'Eduardo Alvarez',
+                    title: 'fix: Patch up tests (#3045)',
+                    pr: 3045,
+                    lines: 2,
+                    hours: 2,
+                },
+                {
+                    sha: '710abff1f',
+                    date: '2026-07-31',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor: Combine tests and fix typo (#3043)',
+                    pr: 3043,
+                    lines: 92,
+                    hours: 4,
+                },
+                {
+                    sha: 'b0af51da1',
+                    date: '2026-07-29',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (e2e): Remove Loan Promise test (#3037)',
+                    pr: 3037,
+                    lines: 34,
+                    hours: 2,
+                },
+                {
+                    sha: '92ee7a34c',
+                    date: '2026-07-28',
+                    author: 'Martin Rahm',
+                    title: 'test: delete unused cookie banner test (#3033)',
+                    pr: 3033,
+                    lines: 92,
+                    hours: 4,
+                },
+                {
+                    sha: 'ddc7a9eeb',
+                    date: '2026-07-24',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (admin): Reorganize Tracking tests (#3026)',
+                    pr: 3026,
+                    lines: 725,
+                    hours: 8,
+                },
+                {
+                    sha: '305a18838',
+                    date: '2026-07-24',
+                    author: 'Michal Dzienis',
+                    title: 'refactor: cleaned up PrivateApplication integration tests (#3028)',
+                    pr: 3028,
+                    lines: 494,
+                    hours: 8,
+                },
+                {
+                    sha: '0964ca29e',
+                    date: '2026-07-24',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (admin): Reorganize Score tests (#3025)',
+                    pr: 3025,
+                    lines: 745,
+                    hours: 8,
+                },
+                {
+                    sha: 'e0de5ed2d',
+                    date: '2026-07-23',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (admin): Reorganize Queue tests (#3024)',
+                    pr: 3024,
+                    lines: 625,
+                    hours: 8,
+                },
+                {
+                    sha: '032b35368',
+                    date: '2026-07-22',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (admin): Refactor dashboard tests (#3020)',
+                    pr: 3020,
+                    lines: 529,
+                    hours: 8,
+                },
+                {
+                    sha: 'bf7b1a97b',
+                    date: '2026-07-22',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (admin): Reorganize the Partner (section not app) tests (#3023)',
+                    pr: 3023,
+                    lines: 295,
+                    hours: 4,
+                },
+                {
+                    sha: '6fd109ba2',
+                    date: '2026-07-22',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (admin): Reorganize Message Scheduled tests (#3022)',
+                    pr: 3022,
+                    lines: 78,
+                    hours: 4,
+                },
+                {
+                    sha: '7c8fe2fa4',
+                    date: '2026-07-22',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (admin): Reorganize Integration tests (#3021)',
+                    pr: 3021,
+                    lines: 119,
+                    hours: 4,
+                },
+                {
+                    sha: 'a9c5292c2',
+                    date: '2026-07-21',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (admin): Cleanup Company View tests (#3018)',
+                    pr: 3018,
+                    lines: 233,
+                    hours: 4,
+                },
+                {
+                    sha: '1539152ef',
+                    date: '2026-07-21',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (admin): Business application refactor (#3016)',
+                    pr: 3016,
+                    lines: 472,
+                    hours: 8,
+                },
+                {
+                    sha: '8cd3ff5a2',
+                    date: '2026-07-21',
+                    author: 'Eduardo Alvarez',
+                    title: 'Refactor business tests (#3015)',
+                    pr: 3015,
+                    lines: 290,
+                    hours: 4,
+                },
+                {
+                    sha: '6a6203bf8',
+                    date: '2026-07-21',
+                    author: 'Kartick Kapilashrami',
+                    title: 'fix(admin): resolve CodeQL parse error in mockWebSocket tuple type (#3013)',
+                    pr: 3013,
+                    lines: 2,
+                    hours: 2,
+                },
+                {
+                    sha: '09e3ac514',
+                    date: '2026-07-20',
+                    author: 'Eduardo Alvarez',
+                    title: 'chore: Remove placeholder test (#3011)',
+                    pr: 3011,
+                    lines: 18,
+                    hours: 2,
+                },
+                {
+                    sha: '9fa4f34ab',
+                    date: '2026-07-20',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (admin): Playwright remove redundant describe groups (#3010)',
+                    pr: 3010,
+                    lines: 4520,
+                    hours: 16,
+                },
+                {
+                    sha: '76e030b4c',
+                    date: '2026-07-20',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (admin): Organize Campaign tests (#3009)',
+                    pr: 3009,
+                    lines: 558,
+                    hours: 8,
+                },
+                {
+                    sha: '8cba67474',
+                    date: '2026-07-14',
+                    author: 'Eduardo Alvarez',
+                    title: 'Refactor admin blacklist tests (#3001)',
+                    pr: 3001,
+                    lines: 319,
+                    hours: 8,
+                },
+                {
+                    sha: '0949bab8f',
+                    date: '2026-07-13',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (admin): Full cleanup fo Application view test (#2998)',
+                    pr: 2998,
+                    lines: 405,
+                    hours: 8,
+                },
+                {
+                    sha: '234c7b725',
+                    date: '2026-07-10',
+                    author: 'Michal Dzienis',
+                    title: 'migrate remaining apps/admin cypress tests to playwright (#2976)',
+                    pr: 2976,
+                    lines: 23793,
+                    hours: 16,
+                },
+                {
+                    sha: '7655f773b',
+                    date: '2026-07-06',
+                    author: 'Michal Dzienis',
+                    title: 'convert bank-id, inbox, and mortgage component tests from Cypress to Playwright CT (#2963)',
+                    pr: 2963,
+                    lines: 17073,
+                    hours: 16,
+                },
+                {
+                    sha: '4b405a0cc',
+                    date: '2026-07-03',
+                    author: 'Mehdi El Kettani',
+                    title: 'chore(e2e): migrate E2E suite from Cypress to Playwright (LENSE-8506) (#2962)',
+                    pr: 2962,
+                    lines: 2527,
+                    hours: 16,
+                },
+                {
+                    sha: 'f0864668a',
+                    date: '2026-06-25',
+                    author: 'Mehdi El Kettani',
+                    title: 'chore: Move E2E Cypress suite into the monorepo (#2943)',
+                    pr: 2943,
+                    lines: 3566,
+                    hours: 16,
+                },
+                {
+                    sha: '47d20f29e',
+                    date: '2026-06-18',
+                    author: 'Jakob Edéus',
+                    title: 'feat(root): test coverage reporting for unit and Playwright tests (#2889)',
+                    pr: 2889,
+                    lines: 454,
+                    hours: 8,
+                },
+                {
+                    sha: '5762f4690',
+                    date: '2026-06-03',
+                    author: 'Jakob Edéus',
+                    title: 'feat(inbox): audit and delete cypress integration tests (#2888)',
+                    pr: 2888,
+                    lines: 1065,
+                    hours: 16,
+                },
+                {
+                    sha: '8638694db',
+                    date: '2026-06-01',
+                    author: 'Martin Rahm',
+                    title: 'test(inbox): delete Cypress authentication, contactUs, routing, startPage (#2884)',
+                    pr: 2884,
+                    lines: 479,
+                    hours: 8,
+                },
+                {
+                    sha: '1f1b51544',
+                    date: '2026-05-29',
+                    author: 'Martin Rahm',
+                    title: 'test(inbox): Playwright Migration audit (#2881)',
+                    pr: 2881,
+                    lines: 45,
+                    hours: 2,
+                },
+                {
+                    sha: 'afc4bd747',
+                    date: '2026-05-26',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (inbox): Cleanup blockNetworkRequest (#2872)',
+                    pr: 2872,
+                    lines: 15,
+                    hours: 2,
+                },
+                {
+                    sha: 'cbb91e21b',
+                    date: '2026-05-26',
+                    author: 'Eduardo Alvarez',
+                    title: 'fix (landing): Increase Playwright test wait time (#2871)',
+                    pr: 2871,
+                    lines: 3,
+                    hours: 2,
+                },
+                {
+                    sha: 'f2b4c45b6',
+                    date: '2026-05-22',
+                    author: 'Martin Rahm',
+                    title: 'test: delete inbox e2e navbar.cy.js (#2867)',
+                    pr: 2867,
+                    lines: 261,
+                    hours: 4,
+                },
+                {
+                    sha: 'd3f4d6880',
+                    date: '2026-05-13',
+                    author: 'Jakob Edéus',
+                    title: 'tests(inbox): mock opti in navbar spec (#2838)',
+                    pr: 2838,
+                    lines: 3,
+                    hours: 2,
+                },
+                {
+                    sha: '1a05aef17',
+                    date: '2026-04-27',
+                    author: 'Eduardo Alvarez',
+                    title: 'chore (inbox): Delete obsolete Cypress tests (#2788)',
+                    pr: 2788,
+                    lines: 130,
+                    hours: 4,
+                },
+                {
+                    sha: '0f8be2040',
+                    date: '2026-04-27',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (inbox): Playwright remove hardcoded ids (#2789)',
+                    pr: 2789,
+                    lines: 41,
+                    hours: 2,
+                },
+                {
+                    sha: '11ae8aff0',
+                    date: '2026-04-23',
+                    author: 'Martin Rahm',
+                    title: 'test: delete myPFMServices.cy.js (#2779)',
+                    pr: 2779,
+                    lines: 30,
+                    hours: 2,
+                },
+                {
+                    sha: '41755b97e',
+                    date: '2026-03-30',
+                    author: 'Eduardo Alvarez',
+                    title: 'feat (inbox): Playwright enable 8 cores (#2721)',
+                    pr: 2721,
+                    lines: 2,
+                    hours: 2,
+                },
+                {
+                    sha: '5b27cd659',
+                    date: '2026-03-30',
+                    author: 'Martin Rahm',
+                    title: 'refactor (inbox): myPFMServices, Authentication Cypress to Playwright (#2685)',
+                    pr: 2685,
+                    lines: 353,
+                    hours: 8,
+                },
+                {
+                    sha: '5593e4592',
+                    date: '2026-03-26',
+                    author: 'Martin Rahm',
+                    title: 'refactor(inbox): MyProfile Playwright variables (#2720)',
+                    pr: 2720,
+                    lines: 33,
+                    hours: 2,
+                },
+                {
+                    sha: '1cb1aefcf',
+                    date: '2026-03-26',
+                    author: 'Jakob Edéus',
+                    title: 'feat(inbox): consumer cypress playwright audit (#2714)',
+                    pr: 2714,
+                    lines: 677,
+                    hours: 8,
+                },
+                {
+                    sha: '7fa79cb34',
+                    date: '2026-03-25',
+                    author: 'Martin Rahm',
+                    title: 'refactor: playwright mocks (#2668)',
+                    pr: 2668,
+                    lines: 492,
+                    hours: 8,
+                },
+                {
+                    sha: '25c556d2c',
+                    date: '2026-03-24',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (inbox): Polish consumer loan mocks (#2708)',
+                    pr: 2708,
+                    lines: 210,
+                    hours: 4,
+                },
+                {
+                    sha: 'bed424ae9',
+                    date: '2026-03-23',
+                    author: 'Kartick Kapilashrami',
+                    title: 'fix (admin): stabilize flaky document reorder E2E test (#2696)',
+                    pr: 2696,
+                    lines: 31,
+                    hours: 2,
+                },
+                {
+                    sha: '3a64d9145',
+                    date: '2026-03-19',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (inbox): Audit business integration tests (#2691)',
+                    pr: 2691,
+                    lines: 698,
+                    hours: 8,
+                },
+                {
+                    sha: '9586a6015',
+                    date: '2026-03-17',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (inbox): Business remove duplicated functionality in tests (#2676)',
+                    pr: 2676,
+                    lines: 32,
+                    hours: 2,
+                },
+                {
+                    sha: 'de0000a6d',
+                    date: '2026-03-12',
+                    author: 'Jakob Edéus',
+                    title: 'fix(inbox): flakey playwright test (#2664)',
+                    pr: 2664,
+                    lines: 1,
+                    hours: 2,
+                },
+                {
+                    sha: '7b204de36',
+                    date: '2026-03-11',
+                    author: 'Kartick Kapilashrami',
+                    title: 'test(admin): add playwright coverage for mortgage new document upload flow (#2648)',
+                    pr: 2648,
+                    lines: 1030,
+                    hours: 16,
+                },
+                {
+                    sha: 'b7b3e6273',
+                    date: '2026-03-04',
+                    author: 'Eduardo Alvarez',
+                    title: 'test (inbox): Playwright migrate business documents tests (#2640)',
+                    pr: 2640,
+                    lines: 94,
+                    hours: 4,
+                },
+                {
+                    sha: 'd7e952791',
+                    date: '2026-03-04',
+                    author: 'Eduardo Alvarez',
+                    title: 'test (inbox): Playwright migrate business normal tests (#2632)',
+                    pr: 2632,
+                    lines: 343,
+                    hours: 8,
+                },
+                {
+                    sha: '185f93b1b',
+                    date: '2026-03-04',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (inbox): Cypress regroup business test (#2637)',
+                    pr: 2637,
+                    lines: 4,
+                    hours: 2,
+                },
+                {
+                    sha: '2f50d692d',
+                    date: '2026-03-04',
+                    author: 'Kartick Kapilashrami',
+                    title: 'test(admin): add partner admin business treat coverage (#2631)',
+                    pr: 2631,
+                    lines: 865,
+                    hours: 8,
+                },
+                {
+                    sha: 'e75f4d64c',
+                    date: '2026-03-02',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (inbox): Playwright business test maintenance (#2628)',
+                    pr: 2628,
+                    lines: 178,
+                    hours: 4,
+                },
+                {
+                    sha: '5c5c16374',
+                    date: '2026-02-26',
+                    author: 'Kartick Kapilashrami',
+                    title: 'test(admin): add partner-admin routing safety-net specs (#2616)',
+                    pr: 2616,
+                    lines: 804,
+                    hours: 8,
+                },
+                {
+                    sha: 'b8314fc4f',
+                    date: '2026-02-20',
+                    author: 'Eduardo Alvarez',
+                    title: 'chore (inbox): Revert optmizely moveout (#2605)',
+                    pr: 2605,
+                    lines: 24,
+                    hours: 2,
+                },
+                {
+                    sha: '27eaa4000',
+                    date: '2026-02-20',
+                    author: 'Eduardo Alvarez',
+                    title: 'chore (inbox): Move onboarding test to shared (#2604)',
+                    pr: 2604,
+                    lines: 42,
+                    hours: 2,
+                },
+                {
+                    sha: '1ea47f3ab',
+                    date: '2026-02-19',
+                    author: 'Kartick Kapilashrami',
+                    title: 'test(inbox): remove mortgage partner-specific Cypress specs (#2602)',
+                    pr: 2602,
+                    lines: 2855,
+                    hours: 16,
+                },
+                {
+                    sha: '7deccba06',
+                    date: '2026-02-17',
+                    author: 'Eduardo Alvarez',
+                    title: 'tests (inbox): Audit mortgage part 2 (#2595)',
+                    pr: 2595,
+                    lines: 1794,
+                    hours: 16,
+                },
+                {
+                    sha: '5b5cec029',
+                    date: '2026-02-17',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (admin): Break down mortgage document request test into steps (#2596)',
+                    pr: 2596,
+                    lines: 30,
+                    hours: 2,
+                },
+                {
+                    sha: '81fcd6b55',
+                    date: '2026-02-12',
+                    author: 'Eduardo Alvarez',
+                    title: 'chore (inbox): Audit inbox mortgage remove (first block) (#2581)',
+                    pr: 2581,
+                    lines: 405,
+                    hours: 8,
+                },
+                {
+                    sha: '94fb9cd4d',
+                    date: '2026-02-11',
+                    author: 'Kartick Kapilashrami',
+                    title: 'refactor(admin): align mortgage playwright data fixtures with inbox patterns (#2565)',
+                    pr: 2565,
+                    lines: 2032,
+                    hours: 16,
+                },
+                {
+                    sha: '5704359d2',
+                    date: '2026-02-11',
+                    author: 'Eduardo Alvarez',
+                    title: 'fix (admin, inbox, landing): Playwright re-enable taking screenshots … (#2567)',
+                    pr: 2567,
+                    lines: 3,
+                    hours: 2,
+                },
+                {
+                    sha: '4aec00f8f',
+                    date: '2026-02-11',
+                    author: 'Eduardo Alvarez',
+                    title: 'fix (landing): Add Mortgage mock address and postcal code APIs (#2566)',
+                    pr: 2566,
+                    lines: 54,
+                    hours: 4,
+                },
+                {
+                    sha: '1789dcf28',
+                    date: '2026-02-10',
+                    author: 'Eduardo Alvarez',
+                    title: 'fix (inbox): Fix mortgage pre-conditions tests (#2561)',
+                    pr: 2561,
+                    lines: 41,
+                    hours: 2,
+                },
+                {
+                    sha: 'fe6c4d014',
+                    date: '2026-02-10',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (inbox): Playwright regroup tests ⭐️ (#2537)',
+                    pr: 2537,
+                    lines: 290,
+                    hours: 4,
+                },
+                {
+                    sha: 'c2b046413',
+                    date: '2026-02-09',
+                    author: 'Eduardo Alvarez',
+                    title: 'chore (admin, inbox, landing): Playwright align settings across apps (#2545)',
+                    pr: 2545,
+                    lines: 19,
+                    hours: 2,
+                },
+                {
+                    sha: 'dd071e377',
+                    date: '2026-02-09',
+                    author: 'Eduardo Alvarez',
+                    title: 'chore (inbox): Remove Cypress outdated Beneficial Owner tests (#2546)',
+                    pr: 2546,
+                    lines: 376,
+                    hours: 8,
+                },
+                {
+                    sha: 'be2e3dfd0',
+                    date: '2026-02-09',
+                    author: 'Eduardo Alvarez',
+                    title: 'test (inbox): Fix messages navigation tests (#2549)',
+                    pr: 2549,
+                    lines: 27,
+                    hours: 2,
+                },
+                {
+                    sha: '823a6f9dd',
+                    date: '2026-02-06',
+                    author: 'Eduardo Alvarez',
+                    title: 'feat (inbox): Playwright add mockOptimizelyDecision method (#2532)',
+                    pr: 2532,
+                    lines: 226,
+                    hours: 4,
+                },
+                {
+                    sha: '9555a0db2',
+                    date: '2026-02-06',
+                    author: 'Eduardo Alvarez',
+                    title: 'fix (landing): Improve Business special 50 million test (#2534)',
+                    pr: 2534,
+                    lines: 7,
+                    hours: 2,
+                },
+                {
+                    sha: '01e1fbf7e',
+                    date: '2026-02-05',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (landing): Polish Playwright tests (#2521)',
+                    pr: 2521,
+                    lines: 843,
+                    hours: 8,
+                },
+                {
+                    sha: 'a594e2f2a',
+                    date: '2026-02-04',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (landing): Move business tests into one file and wait for Gatsby (#2505)',
+                    pr: 2505,
+                    lines: 346,
+                    hours: 8,
+                },
+                {
+                    sha: '85d5fc6d9',
+                    date: '2026-02-03',
+                    author: 'Eduardo Alvarez',
+                    title: 'test (inbox): Improve Mortgage Skandia tests (part 1) (#2512)',
+                    pr: 2512,
+                    lines: 27,
+                    hours: 2,
+                },
+                {
+                    sha: 'e948509c5',
+                    date: '2026-02-02',
+                    author: 'Jakob Edéus',
+                    title: 'chore: remove skipped cy test (#2506)',
+                    pr: 2506,
+                    lines: 23,
+                    hours: 2,
+                },
+                {
+                    sha: 'bdb8be1a7',
+                    date: '2026-02-02',
+                    author: 'Peyman Davoodi',
+                    title: 'Feature (Inbox) migrate cypress to playwright consumer loan (#2331)',
+                    pr: 2331,
+                    lines: 2285,
+                    hours: 16,
+                },
+                {
+                    sha: 'c94600150',
+                    date: '2026-01-29',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (inbox): Playwright rename and improve date helper (#2497)',
+                    pr: 2497,
+                    lines: 90,
+                    hours: 4,
+                },
+                {
+                    sha: '877ad3519',
+                    date: '2026-01-29',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (inbox): Improve mortgage playwright mock for date (#2499)',
+                    pr: 2499,
+                    lines: 4,
+                    hours: 2,
+                },
+                {
+                    sha: 'b9ef71d03',
+                    date: '2026-01-29',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (inbox): Re-order business tests (#2495)',
+                    pr: 2495,
+                    lines: 501,
+                    hours: 8,
+                },
+                {
+                    sha: '29a457ae5',
+                    date: '2026-01-28',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (inbox): New mock active types helper (#2494)',
+                    pr: 2494,
+                    lines: 62,
+                    hours: 4,
+                },
+                {
+                    sha: 'c9ac46dfc',
+                    date: '2026-01-27',
+                    author: 'Eduardo Alvarez',
+                    title: 'test (inbox): Port Mortgage Pre-condition tests (#2469)',
+                    pr: 2469,
+                    lines: 452,
+                    hours: 8,
+                },
+                {
+                    sha: '0ec5c444a',
+                    date: '2026-01-19',
+                    author: 'Eduardo Alvarez',
+                    title: 'test (inbox): Port Mortgage Offers lists tests (#2371)',
+                    pr: 2371,
+                    lines: 829,
+                    hours: 8,
+                },
+                {
+                    sha: 'bf88cc714',
+                    date: '2026-01-12',
+                    author: 'Eduardo Alvarez',
+                    title: 'feat (admin): Add Playwright via official plugin (#2361)',
+                    pr: 2361,
+                    lines: 1064,
+                    hours: 16,
+                },
+                {
+                    sha: '5132e6928',
+                    date: '2025-12-29',
+                    author: 'Kartick Kapilashrami',
+                    title: 'test(inbox): dynamic fixture expiries and mortgage date picker (#2384)',
+                    pr: 2384,
+                    lines: 15,
+                    hours: 2,
+                },
+                {
+                    sha: 'b26289ff1',
+                    date: '2025-12-19',
+                    author: 'Kartick Kapilashrami',
+                    title: 'test(inbox): add mortgage commitment coverage in Playwright (#2372)',
+                    pr: 2372,
+                    lines: 121,
+                    hours: 4,
+                },
+                {
+                    sha: 'bdc4235d4',
+                    date: '2025-12-19',
+                    author: 'Eduardo Alvarez',
+                    title: 'test (inbox): Port Mortgage Complements (#2370)',
+                    pr: 2370,
+                    lines: 77,
+                    hours: 4,
+                },
+                {
+                    sha: '33d020beb',
+                    date: '2025-12-17',
+                    author: 'Eduardo Alvarez',
+                    title: 'test (inbox): Add mortgage Document tests (4724) (#2186)',
+                    pr: 2186,
+                    lines: 4,
+                    hours: 2,
+                },
+                {
+                    sha: '21c990feb',
+                    date: '2025-12-16',
+                    author: 'Kartick Kapilashrami',
+                    title: 'test (inbox): port Skandia mortgage spec from Cypress (#2342)',
+                    pr: 2342,
+                    lines: 459,
+                    hours: 8,
+                },
+                {
+                    sha: '0374662b3',
+                    date: '2025-12-16',
+                    author: 'Eduardo Alvarez',
+                    title: 'fix (inbox): Fix Landshypotek BRF tests (#2353)',
+                    pr: 2353,
+                    lines: 2,
+                    hours: 2,
+                },
+                {
+                    sha: '5a40da40f',
+                    date: '2025-12-16',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (landing, inbox): Playwright chromeless (#2304)',
+                    pr: 2304,
+                    lines: 503,
+                    hours: 8,
+                },
+                {
+                    sha: 'a9065391c',
+                    date: '2025-12-15',
+                    author: 'Eduardo Alvarez',
+                    title: 'feat (inbox): Playwright improve and add co-applicant auth (#2347)',
+                    pr: 2347,
+                    lines: 54,
+                    hours: 4,
+                },
+                {
+                    sha: '503d63241',
+                    date: '2025-12-05',
+                    author: 'Kartick Kapilashrami',
+                    title: 'test(inbox): make hypoteket date selection dynamic (#2254)',
+                    pr: 2254,
+                    lines: 30,
+                    hours: 2,
+                },
+                {
+                    sha: '867888ad1',
+                    date: '2025-12-02',
+                    author: 'Eduardo Alvarez',
+                    title: 'feat (inbox): Playwright Business Testing Foundations (#2258)',
+                    pr: 2258,
+                    lines: 985,
+                    hours: 8,
+                },
+                {
+                    sha: '30c7e84d5',
+                    date: '2025-12-01',
+                    author: 'Mauro Avellaneda',
+                    title: 'fix(inbox): quick fix for mortgage failing test (#2250)',
+                    pr: 2250,
+                    lines: 2,
+                    hours: 2,
+                },
+                {
+                    sha: '4c5968af3',
+                    date: '2025-11-27',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (inbox): Adds Playwright action timeout (#2238)',
+                    pr: 2238,
+                    lines: 1,
+                    hours: 2,
+                },
+                {
+                    sha: 'a887b7cbd',
+                    date: '2025-11-24',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (inbox): Mortgage add documentation to Playwright (part 4) (#2226)',
+                    pr: 2226,
+                    lines: 81,
+                    hours: 4,
+                },
+                {
+                    sha: '046cb90b6',
+                    date: '2025-11-24',
+                    author: 'Eduardo Alvarez',
+                    title: 'feat (inbox): Playwright Mortgage add Complements (part 3) (#2181)',
+                    pr: 2181,
+                    lines: 206,
+                    hours: 4,
+                },
+                {
+                    sha: '04ce51f30',
+                    date: '2025-11-24',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (all): Playwright high screen resolution (#2170)',
+                    pr: 2170,
+                    lines: 4,
+                    hours: 2,
+                },
+                {
+                    sha: 'ed83276a1',
+                    date: '2025-11-20',
+                    author: 'Eduardo Alvarez',
+                    title: 'style (inbox): Playwright add mock documentation (#2215)',
+                    pr: 2215,
+                    lines: 137,
+                    hours: 4,
+                },
+                {
+                    sha: '6feec0357',
+                    date: '2025-11-19',
+                    author: 'Eduardo Alvarez',
+                    title: 'feat (inbox): Playwright Mortgage Partner Specic Tests (part 2) (#2180)',
+                    pr: 2180,
+                    lines: 445,
+                    hours: 8,
+                },
+                {
+                    sha: '094fe4b73',
+                    date: '2025-11-19',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (inbox): Playwright Mortgage Testing Foundations (part 1) (#2178)',
+                    pr: 2178,
+                    lines: 3462,
+                    hours: 16,
+                },
+                {
+                    sha: 'ae8e82ea8',
+                    date: '2025-11-11',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (inbox): Cypress 4: Split complements (#2136)',
+                    pr: 2136,
+                    lines: 926,
+                    hours: 8,
+                },
+                {
+                    sha: '70095660a',
+                    date: '2025-11-11',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (inbox): Cypress 3: Rename partner special commitments (#2133)',
+                    pr: 2133,
+                    lines: 4,
+                    hours: 2,
+                },
+                {
+                    sha: '605b14693',
+                    date: '2025-11-11',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (inbox): Cypress 2: Regroup partner tests (#2131)',
+                    pr: 2131,
+                    lines: 442,
+                    hours: 8,
+                },
+                {
+                    sha: '63ab2e27f',
+                    date: '2025-11-10',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (inbox): Cypress 1: Fix import order (#2128)',
+                    pr: 2128,
+                    lines: 153,
+                    hours: 4,
+                },
+                {
+                    sha: '34ddb233b',
+                    date: '2025-10-28',
+                    author: 'Kartick Kapilashrami',
+                    title: 'test(inbox): fix application date 1 year (#2043)',
+                    pr: 2043,
+                    lines: 4,
+                    hours: 2,
+                },
+                {
+                    sha: '6a41f740d',
+                    date: '2025-10-24',
+                    author: 'Dorio Cioran',
+                    title: 'test(inbox): Uses correct feature flag (#2037)',
+                    pr: 2037,
+                    lines: 4,
+                    hours: 2,
+                },
+                {
+                    sha: '4c3ea2d9e',
+                    date: '2025-10-24',
+                    author: 'Mauro Avellaneda',
+                    title: 'test(inbox): update mockActiveTypes helper function and create a new mockApplications (#2032)',
+                    pr: 2032,
+                    lines: 189,
+                    hours: 4,
+                },
+                {
+                    sha: 'f0cd6f9da',
+                    date: '2025-10-23',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (landing): Start adding test steps to Mortgage (#2027)',
+                    pr: 2027,
+                    lines: 308,
+                    hours: 8,
+                },
+                {
+                    sha: 'b6eb81c42',
+                    date: '2025-10-23',
+                    author: 'Eduardo Alvarez',
+                    title: 'fix (landing): Playwright increase landing timeout (#2026)',
+                    pr: 2026,
+                    lines: 2,
+                    hours: 2,
+                },
+                {
+                    sha: '97266d90f',
+                    date: '2025-10-22',
+                    author: 'matin-zadeh-dolatabad',
+                    title: 'fix: integration test for kreddy login (#2024)',
+                    pr: 2024,
+                    lines: 2,
+                    hours: 2,
+                },
+                {
+                    sha: 'f78c884f4',
+                    date: '2025-10-21',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (landing): Remove forced code in Safety Insurance tests (#2010)',
+                    pr: 2010,
+                    lines: 10,
+                    hours: 2,
+                },
+                {
+                    sha: '910f96cf4',
+                    date: '2025-10-13',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (landing): Playwright wait for Gatsby hydration (#1818)',
+                    pr: 1818,
+                    lines: 23,
+                    hours: 2,
+                },
+                {
+                    sha: 'cd2326792',
+                    date: '2025-10-02',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (inbox): Refactor Marginalen integration tests (#1886)',
+                    pr: 1886,
+                    lines: 22,
+                    hours: 2,
+                },
+                {
+                    sha: '8c7458d98',
+                    date: '2025-10-01',
+                    author: 'Eduardo Alvarez',
+                    title: 'feat (inbox): Add Playwright via official plugin (#1859)',
+                    pr: 1859,
+                    lines: 2753,
+                    hours: 16,
+                },
+                {
+                    sha: 'fbcec9dbe',
+                    date: '2025-09-23',
+                    author: 'Eduardo Alvarez',
+                    title: 'fix (landing): Business loan quick fix for step 4 (#1832)',
+                    pr: 1832,
+                    lines: 2,
+                    hours: 2,
+                },
+                {
+                    sha: '6e620d2f7',
+                    date: '2025-09-17',
+                    author: 'Mauro Avellaneda',
+                    title: 'fix: remove cypress folder and commands from landing (#1814)',
+                    pr: 1814,
+                    lines: 3717,
+                    hours: 16,
+                },
+                {
+                    sha: '1e78f5e70',
+                    date: '2025-09-15',
+                    author: 'Eduardo Alvarez',
+                    title: 'Release the Kraken!!! (#1793)',
+                    pr: 1793,
+                    lines: 2,
+                    hours: 2,
+                },
+                {
+                    sha: '1b786c073',
+                    date: '2025-09-11',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (landing): Playwright group network requests (#1785)',
+                    pr: 1785,
+                    lines: 20,
+                    hours: 2,
+                },
+                {
+                    sha: '0be04344c',
+                    date: '2025-09-11',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (landing): Playwright remove obsolete accept GDPR cookie (#1780)',
+                    pr: 1780,
+                    lines: 47,
+                    hours: 2,
+                },
+                {
+                    sha: '5a5a44be2',
+                    date: '2025-09-11',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (landing): Playwright use default viewport (#1781)',
+                    pr: 1781,
+                    lines: 1,
+                    hours: 2,
+                },
+                {
+                    sha: '91b0ef034',
+                    date: '2025-09-09',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (landing): Refactor landing business tests (#1771)',
+                    pr: 1771,
+                    lines: 86,
+                    hours: 4,
+                },
+                {
+                    sha: 'ff679768d',
+                    date: '2025-09-09',
+                    author: 'Eduardo Alvarez',
+                    title: 'patch (landing): Playwright Network Intercept (patch 1) (#1763)',
+                    pr: 1763,
+                    lines: 16,
+                    hours: 2,
+                },
+                {
+                    sha: '68fc165ee',
+                    date: '2025-09-08',
+                    author: 'Eduardo Alvarez',
+                    title: 'feat (landing) Playwright network interception (#1753)',
+                    pr: 1753,
+                    lines: 45,
+                    hours: 2,
+                },
+                {
+                    sha: '6f3dea509',
+                    date: '2025-09-08',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (landing): Playwright mini refactors (#1747)',
+                    pr: 1747,
+                    lines: 126,
+                    hours: 4,
+                },
+                {
+                    sha: '5d76b6a9e',
+                    date: '2025-09-05',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (landing): Playwright only record on retry (#1745)',
+                    pr: 1745,
+                    lines: 4,
+                    hours: 2,
+                },
+                {
+                    sha: '7e9af0ae3',
+                    date: '2025-09-05',
+                    author: 'Eduardo Alvarez',
+                    title: 'fix (landing): Playwright GDPR cookie (part 1.2) (#1709)',
+                    pr: 1709,
+                    lines: 14,
+                    hours: 2,
+                },
+                {
+                    sha: '9be9a1fe5',
+                    date: '2025-09-03',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (landing): Improve Safety insurance tests (#1722)',
+                    pr: 1722,
+                    lines: 458,
+                    hours: 8,
+                },
+                {
+                    sha: 'bd659b99f',
+                    date: '2025-09-02',
+                    author: 'Kartick Kapilashrami',
+                    title: 'fix(inbox): dynamic access date selection to satisfy 6-month validation (Inbox/Mortgage Skandia) (#1727)',
+                    pr: 1727,
+                    lines: 17,
+                    hours: 2,
+                },
+                {
+                    sha: 'a2727768b',
+                    date: '2025-09-02',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (landing): Re-organize mortgage helpers folder (#1721)',
+                    pr: 1721,
+                    lines: 73,
+                    hours: 4,
+                },
+                {
+                    sha: 'ac83fc440',
+                    date: '2025-09-01',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (landing): Playwright mortgage title safeguards (#1708)',
+                    pr: 1708,
+                    lines: 23,
+                    hours: 2,
+                },
+                {
+                    sha: 'c2ff59e98',
+                    date: '2025-08-29',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (landing): Playwright improve build commands (#1682)',
+                    pr: 1682,
+                    lines: 29,
+                    hours: 2,
+                },
+                {
+                    sha: '7869a521c',
+                    date: '2025-08-29',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (landing): Playwright GDPR cookie (part 1) (#1684)',
+                    pr: 1684,
+                    lines: 60,
+                    hours: 4,
+                },
+                {
+                    sha: 'bd5caf964',
+                    date: '2025-08-27',
+                    author: 'Eduardo Alvarez',
+                    title: 'feat (landing): Playwright enable 2 worker cores (#1685)',
+                    pr: 1685,
+                    lines: 2,
+                    hours: 2,
+                },
+                {
+                    sha: '5ebe2acdf',
+                    date: '2025-08-27',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (landing): Playwright clean config files (#1681)',
+                    pr: 1681,
+                    lines: 5,
+                    hours: 2,
+                },
+                {
+                    sha: '6f89d1f94',
+                    date: '2025-08-27',
+                    author: 'Eduardo Alvarez',
+                    title: 'refactor (landing): Playwright improve reporter (#1683)',
+                    pr: 1683,
+                    lines: 2,
+                    hours: 2,
+                },
+                {
+                    sha: '08950be4b',
+                    date: '2025-08-26',
+                    author: 'Mauro Avellaneda',
+                    title: 'feat(root, landing): add playwright  (#1385)',
+                    pr: 1385,
+                    lines: 2648,
+                    hours: 16,
+                },
+            ];
+            const TESTS = [
+                { author: 'Michal Dzienis', tests: 439 },
+                { author: 'Eduardo Alvarez', tests: 142 },
+                { author: 'Mehdi El Kettani', tests: 31 },
+                { author: 'Kartick Kapilashrami', tests: 95 },
+                { author: 'Martin Rahm', tests: 14 },
+                { author: 'Stefan Lind Alpstad', tests: 2 },
+                { author: 'Jakob Edéus', tests: 23 },
+                { author: 'Dorio Cioran', tests: 3 },
+                { author: 'Peyman Davoodi', tests: 61 },
+                { author: 'Mauro Avellaneda', tests: 56 },
+            ];
+
+            const MILESTONES = [
+                {
+                    date: '2025-08-26',
+                    pr: '#1385',
+                    sha: '08950be4b',
+                    text: 'Playwright added to the repo, first 🌎 Landing integration tests',
+                },
+                {
+                    date: '2025-10-01',
+                    pr: '#1859',
+                    sha: '8c7458d98',
+                    text: 'Start 📥 Inbox integration test migration, beginning with Mortgage',
+                },
+                {
+                    date: '2025-10-22',
+                    pr: null,
+                    sha: null,
+                    text: 'Full-day Playwright workshop for the FE team, theory and practice, led by Eduardo Alvarez',
+                },
+                {
+                    date: '2026-02-16',
+                    star: true,
+                    pr: '#2472',
+                    sha: '834000493',
+                    text: 'First new 👩‍💼 Admin tests written directly in Playwright, with no Cypress version. <strong>No new Cypress test files after this</strong>',
+                },
+                {
+                    date: '2026-06-25',
+                    pr: '#2943',
+                    sha: 'f0864668a',
+                    text: 'Cypress E2E tests moved into the monorepo (+12 test files)',
+                },
+                {
+                    date: '2026-07-03',
+                    pr: '#2962',
+                    sha: '4b405a0cc',
+                    text: 'Cross-app E2E suite converted to Playwright',
+                },
+                {
+                    date: '2026-07-06',
+                    star: true,
+                    pr: '#2963 #2976',
+                    sha: '7655f773b',
+                    text: '<strong>Team now trusts Playwright:</strong> Michal Dzienis uses AI to bulk-migrate the last 408 tests',
+                },
+                {
+                    date: '2026-08-11',
+                    pr: '#3059 #3076',
+                    sha: '4e3e1dcb8',
+                    text: 'Last Cypress tests removed. 100% Playwright.',
+                },
+            ];
+
+            const APP_LABELS = { 'apps/landing': '🌎 Landing', 'apps/inbox': '📥 Inbox', 'apps/admin': '👩‍💼 Admin' };
+
+            const pts = DATA.map(d => ({
+                ...d,
+                t: new Date(d.date + 'T00:00:00').getTime(),
+                total: d.cypress + d.playwright,
+            }));
+            pts.forEach(p => (p.share = p.total ? (p.cypress / p.total) * 100 : 0));
+
+            const start = MILESTONES[0];
+            const end = MILESTONES[MILESTONES.length - 1];
+            const days = Math.round((new Date(end.date) - new Date(start.date)) / 864e5);
+            const totalHours = PRS.reduce((sum, p) => sum + p.hours, 0);
+
+            // Migration PRs per week (Mon–Sun): shows the work came in bursts, not as a full-time effort
+            const weekOf = d => {
+                const t = new Date(d + 'T00:00:00Z');
+                t.setUTCDate(t.getUTCDate() - ((t.getUTCDay() + 6) % 7));
+                return t.toISOString().slice(0, 10);
+            };
+            const prsPerWeek = {};
+            for (const p of PRS) prsPerWeek[weekOf(p.date)] = (prsPerWeek[weekOf(p.date)] || 0) + 1;
+            const weekCounts = [];
+            for (
+                let t = new Date(weekOf(MILESTONES[0].date) + 'T00:00:00Z');
+                t <= new Date(weekOf(MILESTONES[MILESTONES.length - 1].date) + 'T00:00:00Z');
+                t.setUTCDate(t.getUTCDate() + 7)
+            )
+                weekCounts.push(prsPerWeek[t.toISOString().slice(0, 10)] || 0);
+            const busyWeeks = weekCounts.filter(n => n >= 5).length;
+            const quietWeeks = weekCounts.filter(n => n <= 2).length;
+            const prDays = new Set(PRS.map(p => p.date)).size;
+            const atStart = pts.find(p => p.date >= start.date);
+
+            const fmt = (d, opts) => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', opts);
+            const fmtLong = d => fmt(d, { day: 'numeric', month: 'short', year: 'numeric' });
+
+            document.getElementById('bursts').textContent =
+                `The ~${totalHours} hours below don't mean the team stopped everything else. The migration came in bursts: a few days of bulk migration, then weeks back on feature work, then another round. Rinse and repeat. Only ${busyWeeks} of ${weekCounts.length} weeks had 5 or more migration PRs, ${quietWeeks} weeks had 2 or fewer, and migration PRs were merged on just ${prDays} days in total.`;
+
+            document.getElementById('tiles').innerHTML = [
+                [`${Math.round(days / 30.4)} months`, `${fmtLong(start.date)} → ${fmtLong(end.date)} (${days} days)`],
+                [`${PRS.length} PRs`, 'Merged to <code>main</code> during the migration'],
+                [`~${totalHours} hours`, 'Estimated, spread across the year without blocking feature work'],
+            ]
+                .map(([n, l]) => `<div class="tile"><div class="num">${n}</div><div class="lbl">${l}</div></div>`)
+                .join('');
+
+            // ---------- chart helpers ----------
+            const NS = 'http://www.w3.org/2000/svg';
+            const M = { l: 48, r: 112, t: 30, b: 40 };
+            const t0 = pts[0].t;
+            const t1 = pts[pts.length - 1].t;
+
+            function el(tag, attrs, parent) {
+                const n = document.createElementNS(NS, tag);
+                for (const k in attrs) n.setAttribute(k, attrs[k]);
+                if (parent) parent.appendChild(n);
+                return n;
+            }
+            function text(str, attrs, parent) {
+                const n = el('text', attrs, parent);
+                n.textContent = str;
+                return n;
+            }
+
+            function makeChart(svg, { yMax, yTicks, yFmt, series, badges, ideal, area }) {
+                const [, , W, H] = svg.getAttribute('viewBox').split(' ').map(Number);
+                const x = t => M.l + ((t - t0) / (t1 - t0)) * (W - M.l - M.r);
+                // badges that would overlap stack into rows above the plot; reserve room for every row
+                const rowEnds = [];
+                const badgeRows = MILESTONES.map(ms => {
+                    const xx = x(new Date(ms.date + 'T00:00:00').getTime());
+                    let row = rowEnds.findIndex(end => xx - end >= 21);
+                    if (row === -1) row = rowEnds.length;
+                    rowEnds[row] = xx;
+                    return { xx, row };
+                });
+                const top = badges ? M.t + 22 * rowEnds.length - 8 : M.t;
+                const y = v => top + (1 - v / yMax) * (H - top - M.b);
+
+                // grid + y ticks
+                for (const v of yTicks) {
+                    el('line', { x1: M.l, x2: W - M.r, y1: y(v), y2: y(v), class: v === 0 ? 'baseline' : 'grid' }, svg);
+                    text(yFmt(v), { x: M.l - 8, y: y(v) + 4, 'text-anchor': 'end', class: 'tick' }, svg);
+                }
+                // x ticks: first of each month
+                const d = new Date(t0);
+                d.setDate(1);
+                d.setMonth(d.getMonth() + 1);
+                let first = true;
+                for (; d.getTime() <= t1; d.setMonth(d.getMonth() + 1)) {
+                    const xx = x(d.getTime());
+                    const m = d.getMonth();
+                    text(
+                        d.toLocaleDateString('en-GB', { month: 'short' }),
+                        { x: xx, y: H - M.b + 16, 'text-anchor': 'middle', class: 'tick' },
+                        svg
+                    );
+                    if (m === 0 || first)
+                        text(
+                            String(d.getFullYear()),
+                            { x: xx, y: H - M.b + 30, 'text-anchor': 'middle', class: 'tick year' },
+                            svg
+                        );
+                    first = false;
+                }
+                // milestones: all lines first, then badges on top so a line never crosses a neighbouring badge
+                const badgeY = row => top - 14 - row * 22;
+                badgeRows.forEach(({ xx, row }, i) => {
+                    el(
+                        'line',
+                        {
+                            x1: xx,
+                            x2: xx,
+                            y1: badges ? badgeY(row) + 9 : top,
+                            y2: H - M.b,
+                            class: MILESTONES[i].star ? 'ms-line star' : 'ms-line',
+                        },
+                        svg
+                    );
+                });
+                if (badges)
+                    badgeRows.forEach(({ xx, row }, i) => {
+                        const g = el(
+                            'g',
+                            {
+                                class: MILESTONES[i].star ? 'ms-badge star' : 'ms-badge',
+                                transform: `translate(${xx},${badgeY(row)})`,
+                            },
+                            svg
+                        );
+                        el('circle', { r: 9 }, g);
+                        text(String(i + 1), { y: 3.8, 'text-anchor': 'middle' }, g);
+                    });
+                // ideal pace
+                if (ideal) {
+                    const xa = x(new Date(start.date + 'T00:00:00').getTime());
+                    const xb = x(new Date(end.date + 'T00:00:00').getTime());
+                    el(
+                        'line',
+                        {
+                            x1: xa,
+                            y1: y(100),
+                            x2: xb,
+                            y2: y(0),
+                            stroke: 'var(--text-muted)',
+                            'stroke-width': 1.5,
+                            'stroke-dasharray': '5 4',
+                        },
+                        svg
+                    );
+                }
+                // series
+                for (const s of series) {
+                    const path = pts
+                        .map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(s.value(p)).toFixed(1)}`)
+                        .join('');
+                    if (area)
+                        el(
+                            'path',
+                            { d: `${path}L${x(t1)},${y(0)}L${x(t0)},${y(0)}Z`, fill: 'var(--series-1-fill)' },
+                            svg
+                        );
+                    el(
+                        'path',
+                        {
+                            d: path,
+                            fill: 'none',
+                            stroke: s.color,
+                            'stroke-width': 2,
+                            'stroke-linejoin': 'round',
+                            'stroke-linecap': 'round',
+                        },
+                        svg
+                    );
+                    // direct label at the end
+                    const last = pts[pts.length - 1];
+                    const ly = y(s.value(last)) + (s.labelDy || 0);
+                    el('circle', { cx: x(last.t), cy: y(s.value(last)), r: 4, fill: s.color, class: 'hover-dot' }, svg);
+                    text(s.label, { x: x(last.t) + 10, y: ly + 4, class: 'direct' }, svg);
+                    text(s.labelSub(last), { x: x(last.t) + 10, y: ly + 18, class: 'direct-sub' }, svg);
+                }
+
+                // hover layer
+                const cross = el('line', { y1: top, y2: H - M.b, class: 'crosshair', visibility: 'hidden' }, svg);
+                const dots = series.map(s =>
+                    el('circle', { r: 5, fill: s.color, class: 'hover-dot', visibility: 'hidden' }, svg)
+                );
+                const hit = el('rect', { x: M.l, y: 0, width: W - M.l - M.r, height: H, fill: 'transparent' }, svg);
+
+                return {
+                    svg,
+                    hit,
+                    indexAt(clientX) {
+                        const r = svg.getBoundingClientRect();
+                        const vx = ((clientX - r.left) / r.width) * W;
+                        const t = t0 + ((vx - M.l) / (W - M.l - M.r)) * (t1 - t0);
+                        let best = 0;
+                        pts.forEach((p, i) => Math.abs(p.t - t) < Math.abs(pts[best].t - t) && (best = i));
+                        return best;
+                    },
+                    show(i) {
+                        const p = pts[i];
+                        const xx = x(p.t);
+                        cross.setAttribute('x1', xx);
+                        cross.setAttribute('x2', xx);
+                        cross.setAttribute('visibility', 'visible');
+                        series.forEach((s, k) => {
+                            dots[k].setAttribute('cx', xx);
+                            dots[k].setAttribute('cy', y(s.value(p)));
+                            dots[k].setAttribute('visibility', 'visible');
+                        });
+                        return { xFrac: xx / W, yFrac: y(series[0].value(p)) / H };
+                    },
+                    hide() {
+                        cross.setAttribute('visibility', 'hidden');
+                        dots.forEach(d => d.setAttribute('visibility', 'hidden'));
+                    },
+                };
+            }
+
+            const yMaxCounts = Math.ceil(Math.max(...pts.map(p => Math.max(p.cypress, p.playwright))) / 50) * 50;
+            const MODES = {
+                files: {
+                    title: 'Spec files per framework',
+                    yMax: yMaxCounts,
+                    yTicks: Array.from({ length: yMaxCounts / 50 + 1 }, (_, i) => i * 50),
+                    yFmt: v => String(v),
+                    cypress: p => p.cypress,
+                    playwright: p => p.playwright,
+                    sub: n => `${n} files`,
+                },
+                percent: {
+                    title: 'Share of spec files per framework',
+                    yMax: 100,
+                    yTicks: [0, 25, 50, 75, 100],
+                    yFmt: v => v + '%',
+                    cypress: p => p.share,
+                    playwright: p => 100 - p.share,
+                    sub: n => `${Math.round(n)}% of files`,
+                },
+            };
+
+            const svg = document.getElementById('counts');
+            const tip = document.createElement('div');
+            tip.className = 'tooltip';
+            svg.parentElement.appendChild(tip);
+
+            function tooltipHtml(p) {
+                const projects = Object.entries(p.cypressByProject).sort((a, b) => b[1] - a[1]);
+                return `<div class="t-date">Week of ${fmtLong(p.date)}</div>
+        <div class="row"><span class="k"><i class="swatch" style="background:var(--series-1)"></i>Cypress</span><span>${p.cypress} · ${Math.round(p.share)}%</span></div>
+        <div class="row"><span class="k"><i class="swatch" style="background:var(--series-2)"></i>Playwright</span><span>${p.playwright} · ${Math.round(100 - p.share)}%</span></div>
+        ${projects.length ? `<div class="proj">Cypress files left:${projects.map(([k, v]) => `<div class="row"><span>${APP_LABELS[k] || k}</span><span>${v}</span></div>`).join('')}</div>` : '<div class="proj">No Cypress files left</div>'}
+        <div class="proj" style="font-size:11px">main @ ${p.sha}</div>`;
+            }
+
+            function renderChart(mode) {
+                const m = MODES[mode];
+                svg.innerHTML = '';
+                document.getElementById('chart-title').textContent = m.title;
+                const chart = makeChart(svg, {
+                    yMax: m.yMax,
+                    yTicks: m.yTicks,
+                    yFmt: m.yFmt,
+                    badges: true,
+                    series: [
+                        {
+                            color: 'var(--series-1)',
+                            value: m.cypress,
+                            label: 'Cypress',
+                            labelSub: p => m.sub(m.cypress(p)),
+                            labelDy: -8,
+                        },
+                        {
+                            color: 'var(--series-2)',
+                            value: m.playwright,
+                            label: 'Playwright',
+                            labelSub: p => m.sub(m.playwright(p)),
+                        },
+                    ],
+                });
+                chart.hit.addEventListener('mousemove', e => {
+                    const i = chart.indexAt(e.clientX);
+                    const pos = chart.show(i);
+                    tip.innerHTML = tooltipHtml(pts[i]);
+                    tip.style.display = 'block';
+                    const card = svg.parentElement;
+                    const svgR = svg.getBoundingClientRect();
+                    const cardR = card.getBoundingClientRect();
+                    const px = svgR.left - cardR.left + pos.xFrac * svgR.width;
+                    const py = svgR.top - cardR.top + pos.yFrac * svgR.height;
+                    const flip = px + tip.offsetWidth + 24 > cardR.width;
+                    tip.style.left = (flip ? px - tip.offsetWidth - 14 : px + 14) + 'px';
+                    tip.style.top = Math.max(8, Math.min(py - 30, cardR.height - tip.offsetHeight - 8)) + 'px';
+                });
+                chart.hit.addEventListener('mouseleave', () => {
+                    chart.hide();
+                    tip.style.display = 'none';
+                });
+            }
+
+            let unit = 'percent';
+            renderChart(unit);
+            const unitToggle = document.getElementById('unit-toggle');
+            unitToggle.addEventListener('click', () => {
+                unit = unit === 'files' ? 'percent' : 'files';
+                renderChart(unit);
+                unitToggle.textContent = unit === 'files' ? 'Show %' : 'Show files';
+                unitToggle.setAttribute('aria-pressed', String(unit === 'percent'));
+            });
+
+            document.getElementById('milestones').innerHTML = MILESTONES.map(
+                (m, i) =>
+                    `<li><span class="n${m.star ? ' star' : ''}">${i + 1}</span><span class="d">${fmtLong(m.date)}</span><span>${m.text}${m.pr ? ` <code>${m.pr}</code>` : ''}</span></li>`
+            ).join('');
+
+            document.getElementById('table').innerHTML =
+                `<table><thead><tr><th>Week</th><th>Cypress</th><th>Playwright</th><th>Cypress share</th><th>Commit</th></tr></thead><tbody>${pts
+                    .map(
+                        p =>
+                            `<tr><td>${p.date}</td><td>${p.cypress}</td><td>${p.playwright}</td><td>${p.share.toFixed(0)}%</td><td>${p.sha}</td></tr>`
+                    )
+                    .join('')}</tbody></table>`;
+
+            const topTests = [...TESTS].sort((a, b) => b.tests - a.tests).slice(0, 5);
+            document.getElementById('tests-total').textContent = TESTS.reduce((sum, a) => sum + a.tests, 0);
+            document.getElementById('tests-added').innerHTML = topTests
+                .map(
+                    ({ author, tests }, i) =>
+                        `<li><span class="rank">${i + 1}</span><span>${author}</span><span class="track"><div class="bar" style="width:${(tests / topTests[0].tests) * 100}%"></div></span><span class="count">${tests}</span></li>`
+                )
+                .join('');
+
+            const beforeStart = [...pts].reverse().find(p => p.date < start.date);
+            const cutoverPoint = pts.find(p => p.cypress === 0);
+            const latestPoint = pts[pts.length - 1];
+            const contributors = new Set(PRS.map(p => p.author)).size;
+            const testsTotal = TESTS.reduce((sum, a) => sum + a.tests, 0);
+            const months = (days / 30.4).toFixed(1).replace(/\.0$/, '');
+            document.getElementById('takeaways').innerHTML = [
+                `<strong>Full cutover without halting feature work.</strong> From ${beforeStart.cypress} Cypress spec files and ${beforeStart.playwright} Playwright files in August 2025 to 0 Cypress and ${cutoverPoint.playwright} Playwright files on ${fmtLong(end.date)} (${latestPoint.playwright} today): a complete framework switch in about ${months} months, alongside regular product delivery.`,
+                `<strong>Bursts, not a dedicated rewrite.</strong> The ~${totalHours} estimated hours across ${PRS.length} PRs landed on just ${prDays} days over ${weekCounts.length} weeks. Only ${busyWeeks} weeks had 5 or more migration PRs, and ${quietWeeks} had 2 or fewer. Large stack changes don't require freezing the roadmap.`,
+                `<strong>The mindset shift: Playwright first.</strong> Starting in 🌎 Landing and 📥 Inbox let the team absorb the patterns and build confidence. By 16 Feb 2026, Kartick Kapilashrami was already writing new 👩‍💼 Admin tests directly in Playwright, ahead of schedule and about 5 months before the 📥 Inbox migration finished. From then on, no new Cypress test files were created.`,
+                `<strong>Trust in a mature system: AI finishes the job.</strong> Once conventions, helpers and skills had matured, the remaining tail collapsed fast. Michal Dzienis used AI to bulk-migrate the last 408 tests in early July, and Cypress was fully retired five weeks later.`,
+                `<strong>Shared capability.</strong> ${contributors} people merged migration PRs, and the team added ${testsTotal} Playwright tests (${topTests
+                    .slice(0, 3)
+                    .map(t => `${t.author} ${t.tests}`)
+                    .join(', ')}). The skill is spread across the team, not tied to one author.`,
+            ]
+                .map(t => `<li>${t}</li>`)
+                .join('');
+
+            document.getElementById('prs').innerHTML =
+                `<table><thead><tr><th>Merged</th><th>PR</th><th>Title</th><th>Author</th><th>Lines</th><th>Est. hours</th></tr></thead><tbody>${PRS.map(
+                    p =>
+                        `<tr><td>${p.date}</td><td>#${p.pr}</td><td style="text-align:left">${p.title.replace(/\s*\(#\d+\)$/, '').replace(/</g, '&lt;')}</td><td style="text-align:left">${p.author}</td><td>${p.lines}</td><td>${p.hours}</td></tr>`
+                ).join('')}</tbody></table>`;
+
+            const milestonesToggle = document.getElementById('milestones-toggle');
+            milestonesToggle.addEventListener('click', () => {
+                const hidden = document.querySelector('.viz-root').classList.toggle('hide-milestones');
+                milestonesToggle.textContent = hidden ? 'Show milestones' : 'Hide milestones';
+                milestonesToggle.setAttribute('aria-pressed', String(!hidden));
+            });
+        </script>
+    </body>
+</html>

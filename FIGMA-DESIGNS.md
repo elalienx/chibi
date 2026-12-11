@@ -2,7 +2,7 @@
 
 Figma frames for each step of the MVP forms. Use these links as the source of truth when implementing or updating a step's design.
 
-Step names match `comparison-table.html`. Steps marked _(not built)_ don't have a folder in `src/forms/` yet.
+Step names match [the comparison table](public/docs/comparison-table.html). Steps marked _(not built)_ don't have a folder in `src/forms/` yet.
 
 ## 👨🏻 Consumer
 

@@ -2,7 +2,7 @@
 
 Chibi is a UI component library for building complex multi-step forms.
 
-[Demo website](https://aphrodite-chibi.web.app) | [Storybook gallery](https://aphrodite-chibi-storybook.web.app) | [Comparison table](comparison-table.html) | [Figma designs](FIGMA-DESIGNS.md)
+[Demo website](https://aphrodite-chibi.web.app) | [Storybook gallery](https://aphrodite-chibi-storybook.web.app) | [Comparison table](https://aphrodite-chibi.web.app/docs/comparison-table.html) | [Playwright burndown](https://aphrodite-chibi.web.app/docs/cypress-to-playwright-burndown.html) | [Figma designs](FIGMA-DESIGNS.md)
 
 ## Project Structure
 
