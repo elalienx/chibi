@@ -20,7 +20,8 @@
 /* Tablet */
 @media (min-width: 550px) {
   .loan-form {
-    width: calc(var(--width-of-form) - 2 * var(--space-2xl)); /* Same as the Step 9 form content, so it keeps its size when shown alone in Storybook. */
+    /* Same as the Step 9 form content, so it keeps its size when shown alone in Storybook. */
+    width: calc(var(--width-of-form) - 2 * var(--space-2xl));
     max-width: 100%;
     padding: var(--space-xl);
 

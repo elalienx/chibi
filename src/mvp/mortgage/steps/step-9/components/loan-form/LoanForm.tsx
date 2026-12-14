@@ -9,6 +9,7 @@ import Select from "components/select/Select";
 import SelectGroup from "components/select-group/SelectGroup";
 import SelectOption from "components/select-option/SelectOption";
 import loanTypes from "../../../../data/loanTypes";
+import LoanTooltips from "../../Tooltips";
 import type schema from "./schema";
 import "./loan-form.css";
 
@@ -32,7 +33,7 @@ export default function LoanForm({ form, index }: Props) {
       <h5>Lån {loanNumber}</h5>
 
       <SelectGroup form={form} id={["loans", index, "loan_type"]}>
-        <Label>Typ av lån</Label>
+        <Label tooltip={LoanTooltips.loan_type}>Typ av lån</Label>
         <Select>Välj typ av lån</Select>
         {loanTypes.map(({ label, value }) => (
           <SelectOption key={value} value={value}>
@@ -43,14 +44,14 @@ export default function LoanForm({ form, index }: Props) {
 
       {hasLoanType && (
         <InputField form={form} id={["loans", index, "loan_amount"]}>
-          <Label>Storlek på ert lån idag</Label>
+          <Label tooltip={LoanTooltips.loan_amount}>Storlek på ert lån idag</Label>
           <Input type="number" suffix="kr" />
         </InputField>
       )}
 
       {hasMonthlyCost && (
         <InputField form={form} id={["loans", index, "loan_monthly_cost"]}>
-          <Label>Månadskostnad</Label>
+          <Label tooltip={LoanTooltips.loan_monthly_cost}>Månadskostnad</Label>
           <Input type="number" suffix="kr/mån" />
         </InputField>
       )}
