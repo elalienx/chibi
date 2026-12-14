@@ -1,0 +1,25 @@
+#step-9 {
+  /* Other loans question and the warning below it */
+  > section {
+    gap: var(--space-medium);
+  }
+
+  /* Ja and Nej stay side by side on mobile, because the answers are short. */
+  .radio-group .options {
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-medium);
+  }
+}
+
+/* Tablet */
+@media (min-width: 550px) {
+  #step-9 {
+    > section {
+      gap: var(--space-large);
+    }
+
+    .radio-group .options {
+      gap: var(--space-large);
+    }
+  }
+}

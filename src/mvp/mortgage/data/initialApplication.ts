@@ -56,6 +56,9 @@ const initialApplication: Application = {
   // Step 7: Household
   household_adults: 1,
   household_children: [],
+
+  // Step 9: Other loans
+  has_other_loans: undefined,
 };
 
 export default initialApplication;

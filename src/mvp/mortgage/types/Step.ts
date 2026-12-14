@@ -8,4 +8,5 @@ export type Step =
   | "step-5"
   | "step-6"
   | "step-7"
+  | "step-9"
   | "success-step";
