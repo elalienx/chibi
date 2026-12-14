@@ -1,5 +1,5 @@
 #step-9 {
-  /* Other loans question and the warning below it */
+  /* Other loans question and the warning or loans below it */
   > section {
     gap: var(--space-medium);
   }
@@ -7,6 +7,13 @@
   /* Ja and Nej stay side by side on mobile, because the answers are short. */
   .radio-group .options {
     grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-medium);
+  }
+
+  /* Loan sub-forms and the "Lägg till ytterligare lån" button */
+  .loans {
+    display: flex;
+    flex-direction: column;
     gap: var(--space-medium);
   }
 }
@@ -20,6 +27,10 @@
 
     .radio-group .options {
       gap: var(--space-large);
+    }
+
+    .loans {
+      margin-top: var(--space-small); /* Adds up to 32px below the question, as in Figma. */
     }
   }
 }

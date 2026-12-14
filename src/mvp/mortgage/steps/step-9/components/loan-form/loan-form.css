@@ -6,6 +6,15 @@
   background-color: var(--color-blue-99);
   border-radius: var(--border-radius);
 
+  /* Title and delete button */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-medium);
+    min-height: 40px; /* Same as the delete button, so the first loan (without it) has the same height. */
+  }
+
   h5 {
     font-size: var(--font-size-large);
     font-weight: var(--font-weight-medium);

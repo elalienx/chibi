@@ -1,7 +1,8 @@
 // Node modules
-import { getInput, type FormStore } from "@formisch/react";
+import { useField, type FormStore } from "@formisch/react";
 
 // Project files
+import ButtonIcon from "components/button-icon/ButtonIcon";
 import Input from "components/input/Input";
 import InputField from "components/input-field/InputField";
 import Label from "components/label/Label";
@@ -17,21 +18,36 @@ interface Props {
   /** The Step 9 form this sub-form belongs to. */
   form: FormStore<typeof schema>;
 
-  /** Position of this loan in the list, used in the path of each field and in the title as "Lån 1", "Lån 2", etc. */
+  /** Position of this loan in the list, used in the path of each field. */
   index: number;
+
+  /** The heading of the sub-form, also used in the delete button name. */
+  title: string;
+
+  /** Removes this sub-form from the list. */
+  onDelete: () => void;
 }
 
-export default function LoanForm({ form, index }: Props) {
+export default function LoanForm({ form, index, title, onDelete }: Props) {
+  // Local state
+  // useField (not getInput) so this card re-renders when the loan type changes, even when other fields render before it.
+  const fieldLoanType = useField(form, { path: ["loans", index, "loan_type"] });
+
   // Derived state
-  const loanNumber = index + 1;
-  const loanType = getInput(form, { path: ["loans", index, "loan_type"] });
+  const loanType = fieldLoanType.input;
   const hasLoanType = Boolean(loanType);
   const hasMonthlyCost = loanType === "student_loan";
+  const isFirstLoan = index === 0; // Has no delete button, so "Ja" always keeps at least one loan.
   const className = hasMonthlyCost ? "loan-form student-loan" : "loan-form";
 
   return (
     <article className={className}>
-      <h5>Lån {loanNumber}</h5>
+      <header>
+        <h5>{title}</h5>
+        {!isFirstLoan && (
+          <ButtonIcon icon="trash-xmark" name={`Ta bort ${title}`} onClick={onDelete} variant="danger" />
+        )}
+      </header>
 
       <SelectGroup form={form} id={["loans", index, "loan_type"]}>
         <Label tooltip={LoanTooltips.loan_type}>Typ av lån</Label>

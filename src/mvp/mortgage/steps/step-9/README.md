@@ -5,8 +5,7 @@ Step 9 asks if the applicants have any private loans, credits or student loans. 
 - a student loan has a monthly cost
 - the other loan types only ask for the loan amount
 
-> [!NOTE]
-> The loan sub-form is only available in Storybook for now. It is not connected to the Step 9 form yet.
+Step 9 starts with one empty loan. "Lägg till ytterligare lån" adds another one after the current loans are valid, and the trash icon removes a loan. Answering **Nej** saves an empty `loans` list.
 
 ## What triggers the variants
 

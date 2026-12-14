@@ -1,5 +1,5 @@
 // Node modules
-import { Form, useForm } from "@formisch/react";
+import { useForm } from "@formisch/react";
 
 // Project files
 import preview from "../../../../../.storybook/preview";
@@ -18,12 +18,12 @@ const meta = preview.meta({
 type LoanType = (typeof loanTypes)[number]["value"];
 
 // Methods
-function onSubmit(values: object) {
-  alert(`Saved loans: ${JSON.stringify(values)}`);
+function onDelete() {
+  alert("Dummy method. In real life this removes the loan");
 }
 
 // Components
-/** Wraps the loan sub-form in its own form, so each story can start with a different loan type selected. */
+/** Gives the loan sub-form its own Formisch form, so each story can start with a different loan type selected. */
 function LoanFormStory({ loanType }: { loanType?: LoanType }) {
   const form = useForm({
     schema: loanSchema,
@@ -32,11 +32,7 @@ function LoanFormStory({ loanType }: { loanType?: LoanType }) {
     initialInput: { loans: [{ loan_type: loanType }] },
   });
 
-  return (
-    <Form of={form} onSubmit={onSubmit}>
-      <LoanForm form={form} index={0} />
-    </Form>
-  );
+  return <LoanForm form={form} index={0} title="Lån 1" onDelete={onDelete} />;
 }
 
 // Stories
