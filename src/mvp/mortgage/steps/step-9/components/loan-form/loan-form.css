@@ -12,7 +12,7 @@
   }
 
   /* Gives "kr" and "kr/mån" the same width, so the student loan fields line up. */
-  .suffix {
+  &.student-loan .suffix {
     min-width: 88px; /** Fits "kr/mån" (85px with padding). Use min-width because if text is longer than width it will break the layout. */
   }
 }

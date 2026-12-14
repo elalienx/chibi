@@ -27,9 +27,10 @@ export default function LoanForm({ form, index }: Props) {
   const loanType = getInput(form, { path: ["loans", index, "loan_type"] });
   const hasLoanType = Boolean(loanType);
   const hasMonthlyCost = loanType === "student_loan";
+  const className = hasMonthlyCost ? "loan-form student-loan" : "loan-form";
 
   return (
-    <article className="loan-form">
+    <article className={className}>
       <h5>Lån {loanNumber}</h5>
 
       <SelectGroup form={form} id={["loans", index, "loan_type"]}>
