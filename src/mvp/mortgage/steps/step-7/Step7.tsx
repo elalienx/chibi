@@ -51,7 +51,7 @@ export default function Step7() {
 
   function submitForm(values: object) {
     updateApplication(values);
-    setStep("success-step");
+    setStep("step-9"); // Step 8 is not built yet.
   }
 
   return (

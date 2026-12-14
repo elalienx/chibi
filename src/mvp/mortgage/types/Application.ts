@@ -1,5 +1,6 @@
 // Project files
 import type Child from "./Child";
+import type Loan from "./Loan";
 import type { PropertyType } from "./PropertyType";
 import type { TenancyType } from "./TenancyType";
 
@@ -62,4 +63,5 @@ export default interface Application {
 
   // Step 9: Other loans
   has_other_loans: boolean | undefined /** Undefined until answered. */;
+  loans: Loan[] /** Empty when has_other_loans is false. */;
 }

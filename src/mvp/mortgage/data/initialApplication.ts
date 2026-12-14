@@ -59,6 +59,7 @@ const initialApplication: Application = {
 
   // Step 9: Other loans
   has_other_loans: undefined,
+  loans: [],
 };
 
 export default initialApplication;

@@ -14,6 +14,7 @@ import fillStep4 from "./mortgage/fillStep4";
 import fillStep5 from "./mortgage/fillStep5";
 import fillStep6 from "./mortgage/fillStep6";
 import fillStep7 from "./mortgage/fillStep7";
+import fillStep9 from "./mortgage/fillStep9";
 
 // Properties
 let form: Locator;
@@ -30,6 +31,7 @@ test.describe("Single applicant", () => {
     await fillStep3(form, { ...mainApplicant, hasCoApplicant: "Nej" });
     await fillStep5(form, mainEmployment);
     await fillStep7(form, { adults: 1 });
+    await fillStep9(form);
     await checkSuccessStep(form);
   });
 
@@ -40,6 +42,7 @@ test.describe("Single applicant", () => {
     await fillStep3(form, { ...mainApplicant, hasCoApplicant: "Nej" });
     await fillStep5(form, mainEmployment);
     await fillStep7(form, { adults: 1 });
+    await fillStep9(form);
     await checkSuccessStep(form);
   });
 
@@ -50,6 +53,7 @@ test.describe("Single applicant", () => {
     await fillStep3(form, { ...mainApplicant, hasCoApplicant: "Nej" });
     await fillStep5(form, mainEmployment);
     await fillStep7(form, { adults: 1 });
+    await fillStep9(form);
     await checkSuccessStep(form);
   });
 
@@ -60,6 +64,7 @@ test.describe("Single applicant", () => {
     await fillStep3(form, { ...mainApplicant, hasCoApplicant: "Nej" });
     await fillStep5(form, mainEmployment);
     await fillStep7(form, { adults: 1 });
+    await fillStep9(form);
     await checkSuccessStep(form);
   });
 
@@ -70,6 +75,7 @@ test.describe("Single applicant", () => {
     await fillStep3(form, { ...mainApplicant, hasCoApplicant: "Nej" });
     await fillStep5(form, mainEmployment);
     await fillStep7(form, { adults: 1 });
+    await fillStep9(form);
     await checkSuccessStep(form);
   });
 });
@@ -84,6 +90,7 @@ test.describe("With co-applicant", () => {
     await fillStep5(form, mainEmployment);
     await fillStep6(form, coEmployment);
     await fillStep7(form, { adults: 2, children: [rin, len] });
+    await fillStep9(form);
     await checkSuccessStep(form);
   });
 });
