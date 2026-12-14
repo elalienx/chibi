@@ -1,0 +1,19 @@
+.info-message {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-xs);
+  min-height: 48px;
+  padding: var(--space-small);
+  background-color: var(--color-blue-99);
+  border-radius: var(--border-radius);
+  color: var(--typography-dark);
+  font-weight: var(--font-weight-medium);
+  line-height: 24px;
+  letter-spacing: 0.16px;
+
+  .icon {
+    flex-shrink: 0;
+    margin-block: 2px; /* Centers the 20px icon on the first 24px line of text. */
+    color: var(--color-blue-40);
+  }
+}
