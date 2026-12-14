@@ -59,4 +59,7 @@ export default interface Application {
   // Step 7: Household
   household_adults: number /** Starts at 1 because the main applicant always counts. */;
   household_children: Child[];
+
+  // Step 9: Other loans
+  has_other_loans: boolean | undefined /** Undefined until answered. */;
 }
