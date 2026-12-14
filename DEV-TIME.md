@@ -20,14 +20,6 @@ How long it took to build Mortgage Step 9 (Other loans and credits) with Chibi, 
 | Loan validation rules (messages and limits from the old system) | #773                   |      3 min |
 | **Total**                                                       |                        | **59 min** |
 
-## Not counted
-
-| What                                               | Why                                                                                                                                                    |
-| :------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Lost-click bug (investigation and report, PR #774) | A global bug in the shared inputs. Once fixed, it is fixed for every form, not only Step 9. See [PR #774](https://github.com/elalienx/chibi/pull/774). |
-| Intro step text change                             | Unrelated to Step 9.                                                                                                                                   |
-| Writing this report                                | Not development work.                                                                                                                                  |
-
 ## What shipped
 
 | PR   | Title                                                                      | Merged |
