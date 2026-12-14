@@ -1,0 +1,33 @@
+.loan-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-medium);
+  padding: var(--space-medium);
+  background-color: var(--color-blue-99);
+  border-radius: var(--border-radius);
+
+  h5 {
+    font-size: var(--font-size-large);
+    font-weight: var(--font-weight-medium);
+  }
+
+  /* Gives "kr" and "kr/mån" the same width, so the student loan fields line up. */
+  .suffix {
+    min-width: 88px; /** Fits "kr/mån" (85px with padding). Use min-width because if text is longer than width it will break the layout. */
+  }
+}
+
+/* Tablet */
+@media (min-width: 550px) {
+  .loan-form {
+    width: calc(var(--width-of-form) - 2 * var(--space-2xl)); /* Same as the Step 9 form content, so it keeps its size when shown alone in Storybook. */
+    max-width: 100%;
+    padding: var(--space-xl);
+
+    h5 {
+      font-size: 24px; /* Same as the Step 7 child form title, as in Figma. */
+      line-height: 32px;
+      letter-spacing: -0.48px;
+    }
+  }
+}
