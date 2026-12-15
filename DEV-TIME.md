@@ -30,4 +30,4 @@ How long it took to build Mortgage Step 9 (Other loans and credits) with Chibi, 
 | #771 | feat: Implement Mortgage step 9 loan form                                  |  12:44 |
 | #773 | feat: Use the old system's loan messages and limits in the Step 9 sub-form |  13:09 |
 
-Step 9 has 218 lines of code with Chibi, against 711 in the current implementation (69% less). See the [comparison table](../../../../../public/docs/comparison-table.html).
+Step 9 has 218 lines of code with Chibi, against 711 in the current implementation (69% less). See the [comparison table](https://aphrodite-chibi.web.app/docs/comparison-table.html).
