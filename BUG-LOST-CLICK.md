@@ -1,19 +1,19 @@
 # Bug: The first click after fixing a field error is lost
 
-When a number field shows a validation error and the user fixes the value, the next click on a button below it does nothing. A second click works.
+When an input field (text, number or phone) shows a validation error and the user fixes the value, the next click on a button below it does nothing. A second click works.
 
 ## Steps to reproduce
 
 1. Run `pn storybook` and open **MVP Mortgage → Step 9: Other loans → Step 9: Other loans**.
-2. Choose **Ja**, then **Kreditkort** as the loan type.
-3. Type `1000001` in "Storlek på ert lån idag" and click **Lägg till ytterligare lån**. The error "Lånet är för högt…" appears.
-4. Change the value to `150000` and click **Lägg till ytterligare lån** right away, without leaving the field first.
+2. Choose **Ja** (Yes), then **Kreditkort** (Credit card) as the loan type.
+3. Type `1000001` in "Storlek på ert lån idag" (Size of your loan today) and click **Lägg till ytterligare lån** (Add another loan). The error "Lånet är för högt…" (The loan is too high…) appears.
+4. Change the value to `1000000` (the highest allowed value) and click **Lägg till ytterligare lån** (Add another loan) right away, without leaving the field first.
 
-**Expected:** A second loan ("Lån 2") is added.
+**Expected:** A second loan ("Lån 2", Loan 2) is added.
 
 **Actual:** Nothing happens. The error disappears, but no loan is added. Clicking the button again adds the loan.
 
-The same happens with the **Nästa** button.
+The same happens with the **Nästa** (Next) button.
 
 ## Cause
 
@@ -51,4 +51,4 @@ These need a decision, because they change how every form behaves:
 ## Related
 
 - Found while adding the old system's loan rules to `src/mvp/mortgage/steps/step-9/components/loan-form/schema.ts` (PR #773).
-- Number input: `src/components/input/InputNumber.tsx` (validates on blur through `field.props.onBlur()`).
+- Input components: `src/components/input/InputText.tsx`, `InputNumber.tsx` and `InputTelephone.tsx`. All three have the same `onBlur` (it validates through `field.props.onBlur()`) and render the error message in the same way, so all three are affected.
