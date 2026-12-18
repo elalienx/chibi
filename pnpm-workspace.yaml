@@ -3,6 +3,18 @@ allowBuilds:
   sharp: false
 autoDedupe: true
 
+# tsrs 7.1.0 was published on Friday 2026-12-18, inside pnpm's 24h minimumReleaseAge. Delete this block after Sunday 2026-12-20
+minimumReleaseAgeExclude:
+  - '@tsrs/darwin-arm64@7.1.0'
+  - '@tsrs/darwin-x64@7.1.0'
+  - '@tsrs/linux-arm64-gnu@7.1.0'
+  - '@tsrs/linux-arm64-musl@7.1.0'
+  - '@tsrs/linux-x64-gnu@7.1.0'
+  - '@tsrs/linux-x64-musl@7.1.0'
+  - '@tsrs/win32-arm64@7.1.0'
+  - '@tsrs/win32-x64@7.1.0'
+  - tsrs@7.1.0
+
 # Due to Storybook 10 shitty securiy for the Vite React plugin, we need to override this until Storybook 11 supports Typescript 7.1
 overrides:
   glob@>=13.0.5 <14.0.6: ^14.0.6
