@@ -29,6 +29,13 @@ jobs:
       - name: Storybook build
         run: pnpm build-storybook
 
+      # Keep the cache key in sync with `firebaseToolsVersion` below
+      - name: Cache firebase-tools
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.npm
+          key: firebase-tools-16.0.1-${{ runner.os }}
+
       - name: Deploy to Firebase Hosting
         uses: FirebaseExtended/action-hosting-deploy@500ac625ca2dd40cbd15f7659af953801858032a # v0.11.0
         with:
@@ -36,3 +43,4 @@ jobs:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_APHRODITE_CHIBI }}
           projectId: aphrodite-chibi
           channelId: live
+          firebaseToolsVersion: 16.0.1

@@ -67,3 +67,5 @@ When a change is meant to alter how something looks, update both folders in the 
 1. Unzip it into `snapshots/ci/`, replacing the old files, and commit them.
 
 If the CI fails on screenshots you didn't mean to change, don't update them: The failure is a visual change that needs fixing.
+
+Testing the firebase-tools cache change: attempt 1
