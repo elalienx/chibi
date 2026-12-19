@@ -4,7 +4,6 @@ import { useField, type FormStore, type RequiredPath } from "@formisch/react";
 
 // Project files
 import Icon from "components/icon/Icon";
-import pathToId from "helpers/pathToId";
 import "./styles/checkbox-design.css";
 import "./styles/checkbox-layout.css";
 import "./styles/checkbox-state.css";
@@ -29,7 +28,7 @@ export default function Checkbox({ id: path, children, form }: Props) {
   const field = useField(form, { path: path as [string] });
 
   // Derived state
-  const id = pathToId(path);
+  const id = path.join(".");
 
   return (
     <label className="checkbox">

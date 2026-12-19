@@ -6,7 +6,6 @@ import type { FormStore, RequiredPath } from "@formisch/react";
 import Input from "components/input/Input";
 import Label from "components/label/Label";
 import extractComponent from "helpers/extractComponent";
-import pathToId from "helpers/pathToId";
 import "./input-field.css";
 
 interface Props {
@@ -29,7 +28,7 @@ export default function InputField({ id: path, children, form, tooltips }: Props
   if (!form) return <p>Please add a Formisch form to get started</p>;
 
   // Derived state
-  const id = pathToId(path);
+  const id = path.join(".");
 
   // Components
   const tooltip = tooltips?.[id];
