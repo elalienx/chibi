@@ -540,6 +540,22 @@
         const differenceRow = tbody.insertRow();
         const label = document.createElement("th");
 
+        // Migration progress below the table: steps ported vs. total
+        const ported = chibiCells.filter((cell) => cell.textContent.trim() !== "—").length;
+        const wrapper = tbody.closest(".table-wrapper");
+        let note = wrapper.nextElementSibling;
+
+        // Reuse the existing note so both texts share one line
+        if (!note?.matches(".note")) {
+          note = document.createElement("p");
+          note.className = "note";
+          wrapper.after(note);
+        }
+
+        note.prepend(
+          `${Math.round((ported / chibiCells.length) * 100)}% migrated (${ported} of ${chibiCells.length} steps, ${chibiCells.length - ported} pending). `,
+        );
+
         label.scope = "row";
         label.textContent = "Difference";
         differenceRow.className = "difference";
