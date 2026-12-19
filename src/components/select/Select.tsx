@@ -5,7 +5,6 @@ import type { FormStore, RequiredPath } from "@formisch/react";
 // Project files
 import Icon from "components/icon/Icon";
 import Input from "components/input/Input";
-import pathToId from "helpers/pathToId";
 import "./select.css";
 
 interface Props {
@@ -31,7 +30,7 @@ export default function Select({ id: path, anchorId, children, form, activeText 
   if (!form) return <p>This component requires a Formisch form</p>;
 
   // Derived state
-  const id = pathToId(path);
+  const id = path.join(".");
   const listId = `list-${id}`;
 
   // Methods

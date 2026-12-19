@@ -8,7 +8,6 @@ import ToggleOption from "components/toggle-option/ToggleOption";
 import ValidationMessage from "components/validation-message/ValidationMessage";
 import extractComponent from "helpers/extractComponent";
 import extractOptions from "helpers/extractOptions";
-import pathToId from "helpers/pathToId";
 import "./toggle-group.css";
 
 interface Props {
@@ -34,7 +33,7 @@ export default function ToggleGroup({ children, id: path, form, tooltips }: Prop
   const field = useField(form, { path: path as [string] });
 
   // Derived state
-  const id = pathToId(path);
+  const id = path.join(".");
   const ariaErrorId = `aria-error-${id}`;
   const hasErrors = form.isSubmitted && field.errors;
 
