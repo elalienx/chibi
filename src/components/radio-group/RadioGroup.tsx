@@ -8,7 +8,6 @@ import RadioOption from "components/radio-option/RadioOption";
 import ValidationMessage from "components/validation-message/ValidationMessage";
 import extractComponent from "helpers/extractComponent";
 import extractOptions from "helpers/extractOptions";
-import pathToId from "helpers/pathToId";
 import "./radio-group.css";
 
 interface Props {
@@ -34,7 +33,7 @@ export default function RadioGroup({ children, id: path, form, tooltips }: Props
   const field = useField(form, { path: path as [string] });
 
   // Derived state
-  const id = pathToId(path);
+  const id = path.join(".");
   const ariaErrorId = `aria-error-${id}`;
   const hasErrors = form.isSubmitted && field.errors;
 
