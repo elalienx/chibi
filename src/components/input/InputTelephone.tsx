@@ -9,7 +9,6 @@ import getInputState from "./helpers/getInputState";
 import sanitizeTelephone from "./helpers/sanitizeTelephone";
 import type { InputState } from "./types/InputState";
 import type InputProps from "./types/InputProps";
-import pathToId from "helpers/pathToId";
 import "./styles/input-wrapper-design.css";
 import "./styles/input-wrapper-layout.css";
 import "./styles/input-wrapper-state.css";
@@ -27,7 +26,7 @@ export default function InputTelephone({ id: path, form, placeholder = "XX XXX X
   const [isFocused, setIsFocused] = useState(false);
 
   // Derived state
-  const id = pathToId(path);
+  const id = path.join(".");
   const ariaErrorId = `aria-error-${id}`;
   const countryCode = "+46";
   const displayValue = formatTelephone(String(field.input ?? ""));

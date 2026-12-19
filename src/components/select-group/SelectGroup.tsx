@@ -8,7 +8,6 @@ import Select from "components/select/Select";
 import SelectOption from "components/select-option/SelectOption";
 import extractComponent from "helpers/extractComponent";
 import extractOptions from "helpers/extractOptions";
-import pathToId from "helpers/pathToId";
 import "./select-group.css";
 
 interface Props {
@@ -34,7 +33,7 @@ export default function SelectGroup({ id: path, children, form, tooltips }: Prop
   const field = useField(form, { path: path as [string] });
 
   // Derived state
-  const id = pathToId(path);
+  const id = path.join(".");
   const parsedId = id.replaceAll(".", "-"); // CSS names cannot contain the dots of nested paths.
   const anchorId = `--anchor-${parsedId}`; // Requires "--" to work properly.
   const listId = `list-${id}`; // HTML ids allow dots.

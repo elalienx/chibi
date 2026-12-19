@@ -7,7 +7,6 @@ import getCorrectMobileKeyboard from "./helpers/getCorrectMobileKeyboard";
 import getInputState from "./helpers/getInputState";
 import type { InputState } from "./types/InputState";
 import type InputProps from "./types/InputProps";
-import pathToId from "helpers/pathToId";
 import "./styles/input-wrapper-design.css";
 import "./styles/input-wrapper-layout.css";
 import "./styles/input-wrapper-state.css";
@@ -23,7 +22,7 @@ export default function InputText({ displayValue, id: path, form, placeholder, r
   const [isFocused, setIsFocused] = useState(false);
 
   // Derived state
-  const id = pathToId(path);
+  const id = path.join(".");
   const ariaErrorId = `aria-error-${id}`;
   const cssSuffix = suffix ? "has-suffix" : "";
   const customValue = displayValue ?? String(field.input ?? "");
