@@ -19,7 +19,7 @@
     "type:check": "tsc --noEmit"
   },
   "dependencies": {
-    "@astrojs/react": "^7.1.10",
+    "@astrojs/react": "^7.1.11",
     "@floating-ui/react": "^0.27.20",
     "@formisch/react": "^1.2.0",
     "astro": "^7.5.2",
